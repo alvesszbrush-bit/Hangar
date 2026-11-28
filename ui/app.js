@@ -11,7 +11,7 @@ import { transfer, removeAll, renameItem, uniqueName, validName, join, dirName }
 import { writeZip } from '../core/zipwrite.js';
 import { validateTmc, decodeText } from '../core/text.js';
 
-export const BUILD = '1.1.0';
+export const BUILD = '1.2.0';
 const LOGO = '<svg viewBox="0 0 512 512"><path d="M150 388 L236 124 H292 L378 388 H318 L300 330 H228 L210 388 Z M244 280 H284 L264 214 Z" fill="currentColor"/><rect x="150" y="408" width="228" height="18" rx="9" fill="#e10600"/></svg>';
 const SHARE_LIMIT = 800 * MB;   // medido no iPhone: acima disso a folha de Compartilhar trava
 const opfs = opfsProvider();

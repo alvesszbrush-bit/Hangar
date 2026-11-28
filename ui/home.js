@@ -28,11 +28,8 @@ export function createHome(ctx) {
   // ---------- destaque ----------
   const hero = el('section', { class: 'hero' },
     el('div', { class: 'hero-top' }, el('div', { class: 'search' }, el('span', { class: 'search-ico', html: ICON.search }), q, results), gear),
-    el('div', { class: 'hero-art', 'aria-hidden': 'true', html:
-      '<svg viewBox="0 0 400 300"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5146"/><stop offset="1" stop-color="#b30400"/></linearGradient></defs>' +
-      '<text x="200" y="210" text-anchor="middle" font-size="170" font-weight="900" font-style="italic" font-family="-apple-system,BlinkMacSystemFont,Arial Black,sans-serif" fill="none" stroke="url(#hg)" stroke-width="3" letter-spacing="-6">.tme</text></svg>' }),
-    el('p', { class: 'kicker' }, 'Gerenciador de arquivos · Aerofly FS'),
-    el('h1', { class: 'hero-title' }, el('span', {}, 'ALV'), el('span', {}, 'FILES')),
+    el('p', { class: 'kicker' }, el('span', { class: 'pill-ok' }, 'Gerenciador de arquivos · Aerofly FS')),
+    el('h1', { class: 'hero-title' }, 'Alv Files'),
     el('p', { class: 'hero-sub' }, 'Arquivos .tme no iPhone e no iPad'),
     el('p', { class: 'hero-desc' }, 'Abra, edite e salve seus mods sem tocar no original. Rápido, offline e direto do Safari.'),
     el('label', { class: 'cta', for: 'pick' }, 'Abrir .tme', el('span', { html: '<svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' })));
