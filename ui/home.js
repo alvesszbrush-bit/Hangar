@@ -29,7 +29,7 @@ export function createHome(ctx) {
   const hero = el('section', { class: 'hero' },
     el('div', { class: 'hero-top' }, el('div', { class: 'search' }, el('span', { class: 'search-ico', html: ICON.search }), q, results), gear),
     el('p', { class: 'kicker' }, el('span', { class: 'pill-ok' }, 'Gerenciador de arquivos · Aerofly FS')),
-    el('h1', { class: 'hero-title' }, 'Alv Files'),
+    el('h1', { class: 'hero-title' }, el('img', { class: 'hero-logo', src: 'logo.png', alt: 'Alv' }), el('span', {}, 'Files')),
     el('p', { class: 'hero-sub' }, 'Arquivos .tme no iPhone e no iPad'),
     el('p', { class: 'hero-desc' }, 'Abra, edite e salve seus mods sem tocar no original. Rápido, offline e direto do Safari.'),
     el('label', { class: 'cta', for: 'pick' }, 'Abrir .tme', el('span', { html: '<svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' })));

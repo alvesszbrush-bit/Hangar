@@ -11,7 +11,7 @@ import { transfer, removeAll, renameItem, uniqueName, validName, join, dirName }
 import { writeZip } from '../core/zipwrite.js';
 import { validateTmc, decodeText } from '../core/text.js';
 
-export const BUILD = '1.3.0';
+export const BUILD = '1.4.0';
 const LOGO = '<svg viewBox="0 0 512 512"><path d="M150 388 L236 124 H292 L378 388 H318 L300 330 H228 L210 388 Z M244 280 H284 L264 214 Z" fill="currentColor"/><rect x="150" y="408" width="228" height="18" rx="9" fill="#e10600"/></svg>';
 const SHARE_LIMIT = 800 * MB;   // medido no iPhone: acima disso a folha de Compartilhar trava
 const opfs = opfsProvider();
@@ -444,7 +444,43 @@ Object.assign(app, { home, toast, busy, blobOf, saveCopyToApp, openItem, showInf
   openArchive: openArchiveIn, activate(p) { if (active === p) return; active = p; paintActive(); }, saveState });
 const A = new Panel(app, 'a'), B = new Panel(app, 'b');
 let active = A, layout = LS.get('hangar.layout', 'single');
-const panes = el('div', { class: 'panes' }, A.root, B.root);
+// divisória arrastável entre os painéis
+const divider = el('div', { class: 'divider', role: 'separator', tabindex: '0', 'aria-label': 'Arraste para mudar o tamanho dos painéis (duplo toque: metade)' }, el('span', { class: 'grip' }));
+const panes = el('div', { class: 'panes' }, A.root, divider, B.root);
+let splitDir = LS.get('hangar.split.dir', null) || (innerWidth > innerHeight ? 'row' : 'col');   // row = lado a lado, col = em cima e embaixo
+let splitRatio = LS.get('hangar.split.ratio', 0.5);
+function applySplit() {
+  const dual = layout === 'dual', r = Math.min(0.8, Math.max(0.2, splitRatio));
+  divider.hidden = !dual; dirBtn.hidden = !dual; panes.classList.toggle('split-row', dual && splitDir === 'row'); panes.classList.toggle('split-col', dual && splitDir === 'col');
+  divider.setAttribute('aria-orientation', splitDir === 'row' ? 'vertical' : 'horizontal');
+  divider.setAttribute('aria-valuenow', Math.round(r * 100));
+  if (!dual) { panes.style.gridTemplateColumns = panes.style.gridTemplateRows = ''; return; }
+  const t = Math.round(r * 1000) + 'fr 14px ' + Math.round((1 - r) * 1000) + 'fr';  // soma dos fr ≥ 1 para ocupar todo o espaço
+  if (splitDir === 'row') { panes.style.gridTemplateColumns = t; panes.style.gridTemplateRows = '1fr'; }
+  else { panes.style.gridTemplateRows = t; panes.style.gridTemplateColumns = '1fr'; }
+  dirBtn.hidden = !dual;
+  dirBtn.innerHTML = (splitDir === 'row' ? ICON.stack : ICON.dual) + '<span>' + (splitDir === 'row' ? 'Empilhar' : 'Lado a lado') + '</span>';
+  dirBtn.title = splitDir === 'row' ? 'Dividir em cima e embaixo' : 'Dividir lado a lado';
+}
+const dirBtn = el('button', { class: 'tbtn', type: 'button', onclick: () => { splitDir = splitDir === 'row' ? 'col' : 'row'; LS.set('hangar.split.dir', splitDir); applySplit(); } });
+{
+  let drag = null;
+  divider.addEventListener('pointerdown', e => { e.preventDefault(); divider.setPointerCapture(e.pointerId); drag = panes.getBoundingClientRect(); divider.classList.add('drag'); });
+  divider.addEventListener('pointermove', e => {
+    if (!drag) return;
+    splitRatio = splitDir === 'row' ? (e.clientX - drag.left) / drag.width : (e.clientY - drag.top) / drag.height;
+    splitRatio = Math.min(0.8, Math.max(0.2, splitRatio)); applySplit();
+  });
+  const end = () => { if (!drag) return; drag = null; divider.classList.remove('drag'); LS.set('hangar.split.ratio', splitRatio); };
+  divider.addEventListener('pointerup', end); divider.addEventListener('pointercancel', end);
+  divider.addEventListener('dblclick', () => { splitRatio = 0.5; LS.set('hangar.split.ratio', 0.5); applySplit(); });
+  let lastTap = 0; divider.addEventListener('pointerup', () => { const n = Date.now(); if (n - lastTap < 320) { splitRatio = 0.5; LS.set('hangar.split.ratio', 0.5); applySplit(); } lastTap = n; });
+  divider.addEventListener('keydown', e => {
+    const k = e.key, step = 0.05;
+    if (['ArrowLeft', 'ArrowUp'].includes(k)) splitRatio -= step; else if (['ArrowRight', 'ArrowDown'].includes(k)) splitRatio += step; else return;
+    e.preventDefault(); splitRatio = Math.min(0.8, Math.max(0.2, splitRatio)); LS.set('hangar.split.ratio', splitRatio); applySplit();
+  });
+}
 const layoutBtn = el('button', { class: 'tbtn', type: 'button', onclick: () => { setLayout(layout === 'dual' ? 'single' : 'dual'); showView('files'); } });
 function setLayout(l) {
   layout = l; LS.set('hangar.layout', l); panes.classList.toggle('dual', l === 'dual'); B.root.hidden = l !== 'dual';
@@ -452,7 +488,7 @@ function setLayout(l) {
   layoutBtn.innerHTML = (l === 'dual' ? ICON.single : ICON.dual) + '<span>' + (l === 'dual' ? 'Um painel' : 'Dois painéis') + '</span>';
   layoutBtn.setAttribute('aria-label', l === 'dual' ? 'Um painel' : 'Dois painéis'); layoutBtn.title = l === 'dual' ? 'Um painel' : 'Dois painéis';
   layoutBtn.setAttribute('aria-pressed', l === 'dual');
-  paintActive();
+  paintActive(); applySplit();
 }
 function paintActive() { for (const p of [A, B]) { const on = p === active; p.root.classList.toggle('active', on && layout === 'dual'); p.tag.textContent = layout === 'dual' ? (on ? 'ATIVO · origem' : 'destino') : ''; } }
 async function refreshAll() {
@@ -550,10 +586,10 @@ function showView(v, tab) {
   LS.set('hangar.view', v);
 }
 const filesView = el('section', { class: 'view files', hidden: true },
-  el('div', { class: 'ftoolbar' }, el('label', { class: 'tbtn primary', for: 'pick', html: ICON.open + '<span>Abrir .tme</span>' }), layoutBtn), panes);
+  el('div', { class: 'ftoolbar' }, el('label', { class: 'tbtn primary', for: 'pick', html: ICON.open + '<span>Abrir .tme</span>' }), layoutBtn, dirBtn), panes);
 const frame = el('main', { class: 'frame' }, homeView.el, filesView);
 const nav = el('nav', { class: 'nav glass', 'aria-label': 'Principal' },
-  el('button', { class: 'brand', type: 'button', onclick: () => onTab('home'), 'aria-label': 'Alv Files, início' }, el('span', { class: 'brand-mark', html: LOGO }), el('span', { class: 'brand-name' }, 'Alv Files')),
+  el('button', { class: 'brand', type: 'button', onclick: () => onTab('home'), 'aria-label': 'Alv Files, início' }, el('img', { class: 'brand-logo', src: 'logo.png', alt: 'Alv' }), el('span', { class: 'brand-name' }, 'Files')),
   el('div', { class: 'tabs' }, tabBtns));
 
 // ---------- créditos (só texto, como no WQ Files) ----------
