@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1217">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hangar">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Hangar</title>
+<style>
+:root{--bg:#0e1217;--card:#161c24;--line:#252e3a;--fg:#e8edf3;--muted:#93a0b0;--accent:#6ca0e6;--ok:#5dd39e;--warn:#f0b64a;--fail:#ff7b72;--run:#6ca0e6}
+*{box-sizing:border-box}
+html{color-scheme:dark;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif;-webkit-text-size-adjust:100%;
+  padding:max(14px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) max(40px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+main{max-width:760px;margin:0 auto}
+header.top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:6px 0 4px}
+h1{font-size:26px;margin:0;letter-spacing:-.02em} .build{color:var(--muted);font:12px ui-monospace,Menlo,monospace}
+.lead{color:var(--muted);margin:4px 0 14px;font-size:15px}
+.banner{background:#3a2d0d;color:#ffe0a8;border:1px solid #6b5216;border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
+.card header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card h2{font-size:16px;margin:0;line-height:1.3}
+.desc{color:var(--muted);font-size:13.5px;margin:6px 0 10px}
+.chip{flex:none;font:600 10.5px ui-monospace,Menlo,monospace;letter-spacing:.06em;padding:3px 8px;border-radius:999px;background:#222b36;color:var(--muted)}
+.chip.ok{background:#12331f;color:var(--ok)} .chip.warn{background:#3a2d0d;color:var(--warn)} .chip.fail{background:#3d1a17;color:var(--fail)} .chip.info{background:#16283d;color:var(--accent)} .chip.run{background:#16283d;color:var(--run)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.btn{font:600 15px -apple-system,BlinkMacSystemFont,sans-serif;min-height:46px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:#1d2530;color:var(--fg);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#08213f} .btn:disabled{opacity:.5}
+.sel{font:15px -apple-system,sans-serif;min-height:46px;border-radius:12px;border:1px solid var(--line);background:#1d2530;color:var(--fg);padding:0 12px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.detail{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.5 ui-monospace,Menlo,monospace;color:#cfd8e3;background:#10151b;border-radius:10px;padding:10px 12px}
+.detail[hidden]{display:none}
+progress{width:100%;height:8px;accent-color:var(--accent);margin-top:6px}
+.gest{min-height:130px;border:1.5px dashed #3a4656;border-radius:14px;display:grid;place-items:center;text-align:center;padding:16px;color:var(--muted);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y;flex:1 1 100%}
+.rep{width:100%;background:#10151b;color:#cfd8e3;border:1px solid var(--line);border-radius:10px;padding:10px;font:12px/1.5 ui-monospace,Menlo,monospace}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><h1>Hangar · Diagnóstico</h1><span class="build" id="build"></span></header>
+<p style="margin:0 0 6px"><a href="./" style="color:var(--accent)">← Voltar para o app</a></p>
+<p class="lead"><b>Etapa 0 · Diagnóstico.</b> Rode no Safari; depois instale na Tela de Início (Compartilhar → Adicionar à Tela de Início) e rode de novo. Os testes rápidos começam sozinhos; os demais têm botão.</p>
+<div class="acts" style="margin-top:0"><button class="btn" id="again" type="button">Repetir testes rápidos</button></div>
+<div class="banner" id="banner" hidden></div>
+<div id="cards"></div>
+</main>
+<script>
+// Núcleo ZIP (leitor, escritor, CRC-32). Origem: TME Studio, validado com o .tme real.
+const TE = new TextEncoder();
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crcUpdate(c, buf) { for (let i = 0; i < buf.length; i++) c = CRC_T[(c ^ buf[i]) & 255] ^ (c >>> 8); return c; }
+const crcFinal = c => (c ^ 0xFFFFFFFF) >>> 0;
+const hex8 = n => (n >>> 0).toString(16).padStart(8, '0').toUpperCase();
+
+async function readBytes(blob, start, len) { return new Uint8Array(await blob.slice(start, start + len).arrayBuffer()); }
+function decodeName(bytes, utf8) { if (utf8) return new TextDecoder('utf-8').decode(bytes); let s = ''; for (const b of bytes) s += String.fromCharCode(b); return s; }
+function dosToDate(d, t) { return new Date(1980 + (d >> 9), ((d >> 5) & 15) - 1, d & 31, t >> 11, (t >> 5) & 63, (t & 31) * 2); }
+function toDos(ms) { const d = new Date(ms); const y = Math.max(1980, d.getFullYear());
+  return { time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date: ((y - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate() }; }
+
+async function openZip(blob) {
+  const size = blob.size;
+  if (size < 22) throw new Error('Arquivo pequeno demais para ser um ZIP/.tme.');
+  const tailLen = Math.min(size, 22 + 65535);
+  const tail = await readBytes(blob, size - tailLen, tailLen);
+  const dv = new DataView(tail.buffer);
+  let p = -1;
+  for (let i = tail.length - 22; i >= 0; i--) if (dv.getUint32(i, true) === 0x06054b50 && i + 22 + dv.getUint16(i + 20, true) === tail.length) { p = i; break; }
+  if (p < 0) for (let i = tail.length - 22; i >= 0; i--) if (dv.getUint32(i, true) === 0x06054b50) { p = i; break; }
+  if (p < 0) throw new Error('Assinatura de ZIP (fim do diretório central) não encontrada. Este arquivo não é um .tme/ZIP válido.');
+  const eocdPos = size - tailLen + p;
+  let count = dv.getUint16(p + 10, true), cdSize = dv.getUint32(p + 12, true), cdOff = dv.getUint32(p + 16, true), zip64 = false;
+  const comment = tail.slice(p + 22, p + 22 + dv.getUint16(p + 20, true));
+  if (count === 0xFFFF || cdSize === 0xFFFFFFFF || cdOff === 0xFFFFFFFF) {
+    const loc = await readBytes(blob, eocdPos - 20, 20); const ld = new DataView(loc.buffer);
+    if (ld.getUint32(0, true) === 0x07064b50) {
+      const z = await readBytes(blob, Number(ld.getBigUint64(8, true)), 56); const zd = new DataView(z.buffer);
+      count = Number(zd.getBigUint64(32, true)); cdSize = Number(zd.getBigUint64(40, true)); cdOff = Number(zd.getBigUint64(48, true)); zip64 = true;
+    }
+  }
+  const cd = await readBytes(blob, cdOff, cdSize); const c = new DataView(cd.buffer);
+  const entries = []; let q = 0;
+  for (let i = 0; i < count; i++) {
+    if (q + 46 > cd.length || c.getUint32(q, true) !== 0x02014b50) throw new Error('Diretório central corrompido na entrada ' + i + '.');
+    const e = { index: i };
+    e.madeBy = c.getUint16(q + 4, true); e.needed = c.getUint16(q + 6, true); e.flag = c.getUint16(q + 8, true); e.method = c.getUint16(q + 10, true);
+    e.time = c.getUint16(q + 12, true); e.date = c.getUint16(q + 14, true); e.crc = c.getUint32(q + 16, true);
+    e.csize = c.getUint32(q + 20, true); e.usize = c.getUint32(q + 24, true);
+    const nl = c.getUint16(q + 28, true), el = c.getUint16(q + 30, true), cl = c.getUint16(q + 32, true);
+    e.intAttr = c.getUint16(q + 36, true); e.extAttr = c.getUint32(q + 38, true); e.offset = c.getUint32(q + 42, true);
+    e.name = decodeName(cd.subarray(q + 46, q + 46 + nl), (e.flag & 0x800) !== 0);
+    e.extra = cd.slice(q + 46 + nl, q + 46 + nl + el);
+    e.comment = decodeName(cd.subarray(q + 46 + nl + el, q + 46 + nl + el + cl), (e.flag & 0x800) !== 0);
+    q += 46 + nl + el + cl;
+    const ed = new DataView(e.extra.buffer, e.extra.byteOffset, e.extra.length); let x = 0;
+    while (x + 4 <= e.extra.length) {
+      const id = ed.getUint16(x, true), sz = ed.getUint16(x + 2, true), b = x + 4;
+      if (id === 1) { let o = b;
+        if (e.usize === 0xFFFFFFFF) { e.usize = Number(ed.getBigUint64(o, true)); o += 8; }
+        if (e.csize === 0xFFFFFFFF) { e.csize = Number(ed.getBigUint64(o, true)); o += 8; }
+        if (e.offset === 0xFFFFFFFF) { e.offset = Number(ed.getBigUint64(o, true)); } }
+      else if (id === 0x000a && sz >= 32 && ed.getUint16(b + 4, true) === 1) {
+        const f = k => new Date(Number(ed.getBigUint64(b + 8 + k * 8, true) / 10000n) - 11644473600000);
+        e.ntfs = { m: f(0), a: f(1), c: f(2) }; }
+      x += 4 + sz;
+    }
+    e.isDir = e.name.endsWith('/'); e.mtime = dosToDate(e.date, e.time);
+    entries.push(e);
+  }
+  await Promise.all(entries.map(async e => {
+    const h = await readBytes(blob, e.offset, 30); const d = new DataView(h.buffer);
+    if (d.getUint32(0, true) !== 0x04034b50) { e.localBad = true; return; }
+    e.local = { needed: d.getUint16(4, true), flag: d.getUint16(6, true), method: d.getUint16(8, true), nameLen: d.getUint16(26, true), extraLen: d.getUint16(28, true) };
+    e.dataStart = e.offset + 30 + e.local.nameLen + e.local.extraLen;
+  }));
+  [...entries].sort((a, b) => a.offset - b.offset).forEach((e, i) => e.phys = i);
+  return { blob, size, entries, comment, count, cdSize, cdOff, eocdPos, zip64 };
+}
+function entryStream(blob, e) {
+  if (e.localBad || e.dataStart == null) throw new Error('Cabeçalho local inválido: ' + e.name);
+  if (e.flag & 1) throw new Error('Entrada criptografada não suportada: ' + e.name);
+  const raw = blob.slice(e.dataStart, e.dataStart + e.csize).stream();
+  if (e.method === 0) return raw;
+  if (e.method === 8) return raw.pipeThrough(new DecompressionStream('deflate-raw'));
+  throw new Error('Método de compressão ' + e.method + ' não suportado (' + e.name + ').');
+}
+async function readRange(blob, e, start, len) {
+  const reader = entryStream(blob, e).getReader(); const out = new Uint8Array(len); let pos = 0, filled = 0;
+  try {
+    while (filled < len) {
+      const { done, value } = await reader.read(); if (done) break;
+      const end = pos + value.length;
+      if (end > start) { const from = Math.max(start, pos); const sl = value.subarray(from - pos, Math.min(value.length, start + len - pos)); out.set(sl, from - start); filled = Math.max(filled, from - start + sl.length); }
+      pos = end; if (pos >= start + len) break;
+    }
+  } finally { try { await reader.cancel(); } catch (_) {} }
+  return out.subarray(0, filled);
+}
+async function verifyEntry(blob, e, onBytes) {
+  const r = entryStream(blob, e).getReader(); let c = 0xFFFFFFFF, n = 0;
+  for (;;) { const { done, value } = await r.read(); if (done) break; c = crcUpdate(c, value); n += value.length; if (onBytes) onBytes(value.length); }
+  const crc = crcFinal(c); return { ok: crc === e.crc && n === e.usize, crc, size: n };
+}
+
+// ---- Escritor ZIP ----
+function ntfsExtra(ms) {
+  const b = new Uint8Array(36), dv = new DataView(b.buffer);
+  dv.setUint16(0, 0x000a, true); dv.setUint16(2, 32, true); dv.setUint16(8, 1, true); dv.setUint16(10, 24, true);
+  const ft = BigInt(Math.round(ms)) * 10000n + 116444736000000000n;
+  for (let k = 0; k < 3; k++) dv.setBigUint64(12 + k * 8, ft, true);
+  return b;
+}
+// item: { name, isDir, getBlob(): Promise<Blob>, mtimeMs, method(0|8), attr, ntfs(bool) }
+async function buildZip(physical, central, onProgress) {
+  const parts = []; let pos = 0, done = 0;
+  const total = physical.reduce((s, it) => s + (it.size || 0), 0) || 1;
+  const LIM = 0xFFFFFFFF - 1024 * 1024;
+  for (const it of physical) {
+    const nb = TE.encode(it.name), dt = toDos(it.mtimeMs);
+    let crc = 0, usize = 0, csize = 0, body = [], method = it.isDir ? 0 : it.method;
+    if (!it.isDir) {
+      const blob = await it.getBlob(); let c = 0xFFFFFFFF;
+      const tap = new TransformStream({ transform(chunk, ctl) { c = crcUpdate(c, chunk); usize += chunk.length; done += chunk.length; if (onProgress) onProgress(done, total, it.name); ctl.enqueue(chunk); } });
+      let s = blob.stream().pipeThrough(tap);
+      if (method === 8) s = s.pipeThrough(new CompressionStream('deflate-raw'));
+      const r = s.getReader();
+      for (;;) { const { done: d, value } = await r.read(); if (d) break; if (method === 8) { body.push(value); csize += value.length; } }
+      crc = crcFinal(c);
+      if (method === 0) { body = [blob]; csize = usize; }
+    }
+    const ver = method === 8 ? 20 : 10;
+    const h = new Uint8Array(30 + nb.length), dv = new DataView(h.buffer);
+    dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, ver, true); dv.setUint16(6, 0x800, true); dv.setUint16(8, method, true);
+    dv.setUint16(10, dt.time, true); dv.setUint16(12, dt.date, true); dv.setUint32(14, crc, true); dv.setUint32(18, csize, true); dv.setUint32(22, usize, true);
+    dv.setUint16(26, nb.length, true); dv.setUint16(28, 0, true); h.set(nb, 30);
+    it.out = { offset: pos, crc, csize, usize, method, ver, dt, nb };
+    parts.push(h, ...body); pos += h.length + csize;
+    if (pos > LIM) throw new Error('O pacote ultrapassa 4 GiB e este gerador não implementa ZIP64.');
+  }
+  const cdStart = pos; let cdSize = 0;
+  for (const it of central) {
+    const o = it.out, ex = it.ntfs ? ntfsExtra(it.mtimeMs) : new Uint8Array(0);
+    const h = new Uint8Array(46 + o.nb.length + ex.length), dv = new DataView(h.buffer);
+    dv.setUint32(0, 0x02014b50, true); dv.setUint16(4, 20, true); dv.setUint16(6, o.ver, true); dv.setUint16(8, 0x800, true); dv.setUint16(10, o.method, true);
+    dv.setUint16(12, o.dt.time, true); dv.setUint16(14, o.dt.date, true); dv.setUint32(16, o.crc, true); dv.setUint32(20, o.csize, true); dv.setUint32(24, o.usize, true);
+    dv.setUint16(28, o.nb.length, true); dv.setUint16(30, ex.length, true); dv.setUint16(32, 0, true); dv.setUint16(34, 0, true); dv.setUint16(36, 0, true);
+    dv.setUint32(38, it.attr >>> 0, true); dv.setUint32(42, o.offset, true); h.set(o.nb, 46); h.set(ex, 46 + o.nb.length);
+    parts.push(h); cdSize += h.length;
+  }
+  const eo = new Uint8Array(22), ed = new DataView(eo.buffer);
+  ed.setUint32(0, 0x06054b50, true); ed.setUint16(8, central.length, true); ed.setUint16(10, central.length, true); ed.setUint32(12, cdSize, true); ed.setUint32(16, cdStart, true);
+  parts.push(eo);
+  return new Blob(parts, { type: 'application/zip' });
+}
+
+</script>
+<script>
+'use strict';
+// Hangar · Etapa 0 · Diagnóstico de compatibilidade (iOS/Safari). Usa o núcleo ZIP (core-zip.js) já carregado.
+const BUILD = '0.1.0 · 2026-11-28 16:57';
+const WORKER_SRC = "// Worker de teste do OPFS com createSyncAccessHandle (escrita em fluxo, baixo uso de mem\u00f3ria).\nself.onmessage = async e => {\n  const { op, mb, name } = e.data;\n  try {\n    const root = await navigator.storage.getDirectory();\n    if (op === 'remove') { try { await root.removeEntry(name); } catch (_) {} self.postMessage({ done: true }); return; }\n    const fh = await root.getFileHandle(name, { create: true });\n    if (!fh.createSyncAccessHandle) throw new Error('createSyncAccessHandle n\u00e3o existe neste navegador');\n    const ah = await fh.createSyncAccessHandle();\n    ah.truncate(0);\n    const block = new Uint8Array(4 * 1048576); let x = 2463534242;\n    for (let i = 0; i < block.length; i += 4) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; block[i] = x & 255; block[i + 1] = (x >>> 8) & 255; block[i + 2] = (x >>> 16) & 255; block[i + 3] = (x >>> 24) & 255; }\n    const dv = new DataView(block.buffer), n = Math.ceil(mb / 4), t0 = performance.now(); let at = 0;\n    for (let i = 0; i < n; i++) {\n      dv.setUint32(0, i, true);\n      const w = ah.write(block, { at });\n      if (w !== block.length) throw new Error('escrita parcial: ' + w + ' de ' + block.length + ' bytes (prov\u00e1vel falta de espa\u00e7o)');\n      at += w; if (i % 8 === 7) self.postMessage({ progress: (i + 1) / n });\n    }\n    ah.flush(); const size = ah.getSize(); ah.close();\n    self.postMessage({ done: true, ms: performance.now() - t0, size, blocks: n });\n  } catch (err) { self.postMessage({ error: (err && err.name ? err.name + ': ' : '') + (err && err.message ? err.message : String(err)) }); }\n};\n";
+const MB = 1048576;
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null) n.append(c.nodeType ? c : document.createTextNode(c)); return n; };
+const nf = n => n.toLocaleString('pt-BR');
+const fmtB = n => n < 1024 ? n + ' B' : n < MB ? (n / 1024).toFixed(1).replace('.', ',') + ' KB' : n < 1024 * MB ? (n / MB).toFixed(1).replace('.', ',') + ' MB' : (n / 1024 / MB).toFixed(2).replace('.', ',') + ' GB';
+const sec = ms => (ms / 1000).toFixed(ms < 10000 ? 2 : 1).replace('.', ',') + ' s';
+const tick = () => new Promise(r => setTimeout(r, 0));
+const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }, del(k) { try { localStorage.removeItem(k); } catch (_) {} } };
+const MARK = 'hangar.diag.running', SAVED = 'hangar.diag.results';
+const mark = (name, detail) => LS.set(MARK, { name, detail, t: Date.now() });
+const unmark = () => LS.del(MARK);
+
+const RES = {}, CARDS = {}, ORDER = [];
+const LABEL = { ok: 'OK', warn: 'ATENÇÃO', fail: 'FALHOU', info: 'INFO', idle: 'PENDENTE', run: 'EXECUTANDO' };
+function makeCard(id, title, desc) {
+  const chip = el('span', { class: 'chip idle' }, LABEL.idle), det = el('pre', { class: 'detail' }), acts = el('div', { class: 'acts' }), prog = el('progress', { max: 1, value: 0, hidden: true });
+  const card = el('section', { class: 'card', id: 'c-' + id }, el('header', {}, el('h2', {}, title), chip), desc ? el('p', { class: 'desc' }, desc) : null, acts, prog, det);
+  $('#cards').append(card); ORDER.push(id); RES[id] = { title, status: 'idle', detail: '' }; CARDS[id] = { chip, det, acts, prog }; return CARDS[id];
+}
+let reportTimer = null;
+function setRes(id, status, detail) {
+  const c = CARDS[id]; RES[id] = { title: RES[id].title, status, detail };
+  c.chip.className = 'chip ' + status; c.chip.textContent = LABEL[status]; c.det.textContent = detail; c.det.hidden = !detail;
+  LS.set(SAVED, RES); clearTimeout(reportTimer); reportTimer = setTimeout(buildReport, 150);
+}
+const progress = (id, v) => { const p = CARDS[id].prog; p.hidden = v == null; if (v != null) p.value = v; };
+function btn(label, fn, cls = '') { const b = el('button', { class: 'btn ' + cls, type: 'button' }, label); b.addEventListener('click', async () => { b.disabled = true; try { await fn(b); } catch (e) { console.error(e); } b.disabled = false; }); return b; }
+function sel(opts, def) { const s = el('select', { class: 'sel' }); for (const o of opts) s.append(el('option', { value: o }, typeof o === 'number' ? o + ' MB' : o)); s.value = def; return s; }
+const errStr = e => (e && e.name ? e.name + ': ' : '') + (e && e.message ? e.message : String(e));
+function download(blob, name) { const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+
+// ---------- cartões ----------
+makeCard('env', '1 · Aparelho e ambiente', 'Quem está rodando o teste.');
+makeCard('features', '2 · Recursos do navegador', 'Quais APIs existem neste Safari (✓ existe, ✗ não existe, [essencial] = o app depende disso).');
+makeCard('zip', '3 · Motor ZIP (comprimir e descomprimir)', 'Cria um .tme pequeno, abre e confere os CRC-32. Valida CompressionStream/DecompressionStream.');
+makeCard('storage', '4 · Cota de armazenamento', 'Quanto espaço o Safari reserva para este site.');
+makeCard('sw', '5 · Funcionamento offline (service worker)', 'Necessário para o app abrir sem internet.');
+makeCard('opfs', '6 · Armazenamento OPFS (arquivos grandes)', 'Grava N MB em disco do navegador e lê de volta. Se a aba fechar sozinha, o limite foi encontrado.');
+makeCard('idb', '7 · Armazenamento IndexedDB', 'Alternativa ao OPFS. Grava blocos de 4 MB até N MB.');
+makeCard('mem', '8 · Memória: gerar arquivo grande', 'Monta um arquivo de N MB em memória (como será ao salvar um .tme editado) e tenta baixar/compartilhar.');
+makeCard('tme', '9 · Abrir um .tme de verdade', 'Escolha um .tme grande. Mede abertura do diretório, leitura direta do disco e verificação de CRC.');
+makeCard('folder', '10 · Escolher pasta', 'Verifica se o iPhone entrega uma pasta inteira com os caminhos.');
+makeCard('share', '11 · Compartilhar e baixar arquivos', 'Testa a folha de compartilhamento (Salvar em Arquivos) com um .tme pequeno.');
+makeCard('exp', '13 · Exportar arquivo grande do disco (sem usar memória)', 'Grava N MB no OPFS e compartilha/baixa o arquivo que está em disco. É o caminho para .tme acima de 250 MB.');
+makeCard('gest', '12 · Gestos (pressionar e segurar, arrastar)', 'Teste na área abaixo. Tente também começar o arraste bem na borda da tela.');
+
+// ---------- 1 ambiente ----------
+function testEnv() {
+  const ua = navigator.userAgent, m = ua.match(/OS (\d+)[_.](\d+)/), v = ua.match(/Version\/([\d.]+)/);
+  const ipadDesktop = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1, isIOS = /iPhone|iPad|iPod/.test(ua) || ipadDesktop;
+  const standalone = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+  const L = [
+    'Aparelho: ' + (isIOS ? (/iPad/.test(ua) || ipadDesktop ? 'iPad' : 'iPhone') : 'não é iOS (teste de bancada)'),
+    'Safari (Version/): ' + (v ? v[1] : 'n/d') + ' · iOS informado no UA: ' + (m ? m[1] + '.' + m[2] : 'n/d') + ' (o UA pode estar congelado)',
+    'Modo: ' + (standalone ? 'APP INSTALADO (Tela de Início)' : 'aba do navegador'),
+    'Contexto seguro (HTTPS): ' + (isSecureContext ? 'sim' : 'NÃO') + ' · ' + location.protocol + '//' + location.host,
+    'Tela: ' + screen.width + '×' + screen.height + ' · janela ' + innerWidth + '×' + innerHeight + ' · DPR ' + devicePixelRatio,
+    'Núcleos: ' + (navigator.hardwareConcurrency || 'n/d') + ' · toques: ' + navigator.maxTouchPoints + ' · online: ' + navigator.onLine,
+    'Idioma: ' + navigator.language, 'UA: ' + ua
+  ];
+  setRes('env', isSecureContext ? 'info' : 'warn', L.join('\n') + (isSecureContext ? '' : '\nSem HTTPS vários recursos ficam desativados. Abra pelo endereço do GitHub Pages.'));
+}
+// ---------- 2 recursos ----------
+function testFeatures() {
+  const inp = document.createElement('input');
+  const F = [
+    ['Blob.stream()', () => typeof Blob.prototype.stream === 'function', 1], ['CompressionStream', () => typeof CompressionStream === 'function', 1], ['DecompressionStream', () => typeof DecompressionStream === 'function', 1],
+    ['TransformStream', () => typeof TransformStream === 'function', 1], ['Web Worker', () => typeof Worker === 'function', 1], ['IndexedDB', () => !!window.indexedDB, 1],
+    ['OPFS (storage.getDirectory)', () => !!(navigator.storage && navigator.storage.getDirectory), 1],
+    ['OPFS createWritable (thread principal)', () => !!(window.FileSystemFileHandle && 'createWritable' in FileSystemFileHandle.prototype)],
+    ['Service Worker', () => 'serviceWorker' in navigator], ['Cache Storage', () => 'caches' in window], ['storage.persist()', () => !!(navigator.storage && navigator.storage.persist)],
+    ['showOpenFilePicker', () => 'showOpenFilePicker' in window], ['showDirectoryPicker', () => 'showDirectoryPicker' in window],
+    ['<input webkitdirectory>', () => 'webkitdirectory' in inp], ['navigator.share', () => !!navigator.share], ['navigator.canShare', () => !!navigator.canShare],
+    ['Clipboard writeText', () => !!(navigator.clipboard && navigator.clipboard.writeText)], ['createImageBitmap', () => typeof createImageBitmap === 'function'],
+    ['OffscreenCanvas', () => typeof OffscreenCanvas === 'function'], ['BigInt', () => typeof BigInt === 'function'], ['visualViewport (teclado)', () => !!window.visualViewport], ['Screen Wake Lock', () => 'wakeLock' in navigator]
+  ];
+  let missing = false; const L = F.map(([n, f, crit]) => { let ok = false; try { ok = !!f(); } catch (_) {} if (!ok && crit) missing = true; return (ok ? '✓ ' : '✗ ') + n + (crit ? ' [essencial]' : ''); });
+  setRes('features', missing ? 'fail' : 'ok', L.join('\n'));
+}
+// ---------- 3 motor ZIP ----------
+async function testZip() {
+  setRes('zip', 'run', 'Executando…');
+  try {
+    const mk = (name, isDir, blob, method) => ({ name, isDir, size: blob ? blob.size : 0, mtimeMs: Date.now(), method, attr: isDir ? 0x10 : 0x20, ntfs: !isDir || method === 0, getBlob: async () => blob });
+    const big = new Uint8Array(2 * MB); for (let i = 0; i < big.length; i++) big[i] = (i * 7 + (i >> 8)) & 255;
+    const items = [mk('pkg/', true, null, 0), mk('pkg/option.tmc', false, new Blob(['<[file][][]\n  <[string8][Type][repaint]>\n>\n']), 0), mk('pkg/tex.ttx', false, new Blob([big]), 8)];
+    const t0 = performance.now(); const blob = await buildZip(items, items); const tB = performance.now() - t0;
+    const z = await openZip(blob); const t1 = performance.now(); let okN = 0;
+    for (const e of z.entries) if (!e.isDir) { const r = await verifyEntry(blob, e); if (r.ok) okN++; }
+    const tV = performance.now() - t1; const ok = okN === 2 && z.entries.length === 3;
+    let dr = 'deflate-raw: ok'; const ratio = ((1 - items[2].out.csize / big.length) * 100).toFixed(0);
+    setRes('zip', ok ? 'ok' : 'fail', [dr, 'Montou ' + z.entries.length + ' entradas (' + fmtB(blob.size) + ') em ' + sec(tB), 'Verificou CRC-32 de ' + okN + ' arquivos em ' + sec(tV), 'Compressão do arquivo de teste: ' + ratio + '%'].join('\n'));
+  } catch (e) {
+    let extra = ''; try { new CompressionStream('deflate-raw'); } catch (x) { extra = '\n"deflate-raw" não é aceito aqui (' + errStr(x) + '). Será preciso usar a biblioteca fflate.'; }
+    setRes('zip', 'fail', errStr(e) + extra);
+  }
+}
+// ---------- 4 cota ----------
+async function testStorage() {
+  try {
+    if (!(navigator.storage && navigator.storage.estimate)) return setRes('storage', 'warn', 'storage.estimate() não existe.');
+    const e = await navigator.storage.estimate(); const p = navigator.storage.persisted ? await navigator.storage.persisted() : null;
+    const q = e.quota || 0, u = e.usage || 0;
+    setRes('storage', q && q < 1024 * MB ? 'warn' : 'info', ['Cota: ' + fmtB(q), 'Em uso: ' + fmtB(u), 'Armazenamento persistente: ' + (p === null ? 'n/d' : p ? 'SIM' : 'não'), q && q < 1024 * MB ? 'Cota abaixo de 1 GB: arquivos de 400 MB ficariam apertados.' : ''].filter(Boolean).join('\n'));
+  } catch (e) { setRes('storage', 'warn', errStr(e)); }
+}
+CARDS.storage.acts.append(btn('Pedir armazenamento persistente', async () => {
+  try { const r = navigator.storage.persist ? await navigator.storage.persist() : null; await testStorage(); setRes('storage', RES.storage.status, RES.storage.detail + '\npersist() respondeu: ' + (r === null ? 'não existe' : r ? 'concedido' : 'negado')); } catch (e) { setRes('storage', 'warn', errStr(e)); }
+}));
+// ---------- 5 service worker ----------
+async function testSW() {
+  if (!('serviceWorker' in navigator)) return setRes('sw', 'fail', 'Service worker não existe neste contexto' + (isSecureContext ? '.' : ' (falta HTTPS).'));
+  try {
+    const reg = await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready;
+    const keys = 'caches' in window ? await caches.keys() : [];
+    setRes('sw', 'ok', 'Registrado. Escopo: ' + reg.scope + '\nCaches: ' + (keys.join(', ') || 'nenhum') + '\nPara testar offline: ative o modo avião e reabra o app.');
+  } catch (e) { setRes('sw', 'fail', errStr(e)); }
+}
+// ---------- utilitários de bloco ----------
+function makeBlock() { const b = new Uint8Array(4 * MB); let x = 2463534242; for (let i = 0; i < b.length; i += 4) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; b[i] = x & 255; b[i + 1] = (x >>> 8) & 255; b[i + 2] = (x >>> 16) & 255; b[i + 3] = (x >>> 24) & 255; } return b; }
+async function verifyStamps(file, n) {
+  const picks = [...new Set([0, Math.floor(n / 2), n - 1])];
+  for (const i of picks) { const u = new DataView(await file.slice(i * 4 * MB, i * 4 * MB + 4).arrayBuffer()).getUint32(0, true); if (u !== i) throw new Error('conteúdo lido de volta não confere no bloco ' + i); }
+}
+// ---------- 6 OPFS ----------
+{
+  const s = sel([64, 256, 512, 1024], 256), c = CARDS.opfs;
+  const run = async (kind) => {
+    const mb = +s.value; const n = Math.ceil(mb / 4); setRes('opfs', 'run', 'Gravando ' + mb + ' MB (' + kind + ')…'); progress('opfs', 0);
+    mark('opfs-' + kind, mb + ' MB'); let root, name = 'diag-' + kind + '.bin';
+    try {
+      root = await navigator.storage.getDirectory(); let ms, size;
+      if (kind === 'principal') {
+        const fh = await root.getFileHandle(name, { create: true }); if (!fh.createWritable) throw new Error('createWritable não existe neste Safari. Use o worker.');
+        const w = await fh.createWritable(), block = makeBlock(), dv = new DataView(block.buffer), t0 = performance.now();
+        for (let i = 0; i < n; i++) { dv.setUint32(0, i, true); await w.write(block); if (i % 4 === 3) { progress('opfs', (i + 1) / n); await tick(); } }
+        await w.close(); ms = performance.now() - t0; size = (await fh.getFile()).size;
+      } else {
+        const wk = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })));
+        const r = await new Promise((res, rej) => { wk.onmessage = e => { if (e.data.progress != null) progress('opfs', e.data.progress); else if (e.data.error) rej(new Error(e.data.error)); else res(e.data); }; wk.onerror = e => rej(new Error(e.message || 'erro no worker')); wk.postMessage({ op: 'write', mb, name }); });
+        wk.terminate(); ms = r.ms; size = r.size;
+      }
+      const fh2 = await root.getFileHandle(name), f = await fh2.getFile();
+      if (f.size !== n * 4 * MB) throw new Error('tamanho gravado ' + f.size + ' ≠ esperado ' + n * 4 * MB);
+      await verifyStamps(f, n);
+      const t1 = performance.now(); await f.slice(0, Math.min(f.size, 32 * MB)).arrayBuffer(); const rms = performance.now() - t1;
+      setRes('opfs', 'ok', ['Método: ' + (kind === 'principal' ? 'createWritable (thread principal)' : 'worker com createSyncAccessHandle'), 'Gravou ' + fmtB(f.size) + ' em ' + sec(ms) + ' (' + (f.size / MB / (ms / 1000)).toFixed(0) + ' MB/s)', 'Leitura de 32 MB: ' + sec(rms), 'Conteúdo conferido (blocos inicial, meio e final).'].join('\n'));
+    } catch (e) { setRes('opfs', 'fail', 'Falhou com ' + mb + ' MB (' + kind + '): ' + errStr(e)); }
+    finally { unmark(); progress('opfs', null); try { await root.removeEntry(name); } catch (_) {} }
+  };
+  c.acts.append(s, btn('Gravar (worker, recomendado)', () => run('worker'), 'primary'), btn('Gravar (thread principal)', () => run('principal')));
+}
+// ---------- 7 IndexedDB ----------
+{
+  const s = sel([32, 128, 256, 512], 128), c = CARDS.idb;
+  const open = () => new Promise((res, rej) => { const r = indexedDB.open('hangar-diag', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('bloqueado')); });
+  const put = (db, k, v) => new Promise((res, rej) => { const t = db.transaction('c', 'readwrite'); t.objectStore('c').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('transação abortada')); });
+  const get = (db, k) => new Promise((res, rej) => { const q = db.transaction('c').objectStore('c').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  c.acts.append(s, btn('Gravar no IndexedDB', async () => {
+    const mb = +s.value, n = Math.ceil(mb / 4); setRes('idb', 'run', 'Gravando…'); progress('idb', 0); mark('idb', mb + ' MB'); let db, done = 0; const t0 = performance.now(); const L = [];
+    try {
+      db = await open(); const block = makeBlock(), dv = new DataView(block.buffer);
+      try { for (let i = 0; i < n; i++) { dv.setUint32(0, i, true); await put(db, i, block.slice(0).buffer); done = i + 1; progress('idb', done / n); } }
+      catch (e) { L.push('Parou em ' + done * 4 + ' MB: ' + errStr(e)); }
+      const ms = performance.now() - t0; let ok = done === n;
+      if (done) { const b = new Uint8Array(await get(db, done - 1)); const st = new DataView(b.buffer).getUint32(0, true); if (st !== done - 1) { ok = false; L.push('Leitura do último bloco não confere.'); } }
+      L.unshift('Gravou ' + done * 4 + ' MB de ' + mb + ' MB em ' + sec(ms) + (done ? ' (' + (done * 4 / (ms / 1000)).toFixed(0) + ' MB/s)' : ''));
+      try { const blob = new Blob([new Uint8Array(16 * MB)]); await put(db, 'blob', blob); const back = await get(db, 'blob'); L.push('Blob de 16 MB no IndexedDB: ' + (back && back.size === 16 * MB ? 'ok' : 'tamanho inesperado')); } catch (e) { L.push('Blob no IndexedDB: FALHOU (' + errStr(e) + ')'); }
+      setRes('idb', ok ? 'ok' : 'warn', L.join('\n'));
+    } catch (e) { setRes('idb', 'fail', errStr(e)); }
+    finally { unmark(); progress('idb', null); try { db && db.close(); } catch (_) {} try { indexedDB.deleteDatabase('hangar-diag'); } catch (_) {} }
+  }, 'primary'));
+}
+// ---------- 8 memória ----------
+{
+  const s = sel([100, 250, 500, 800], 250), c = CARDS.mem; let last = null; const out = el('div', { class: 'acts' });
+  c.acts.append(s, btn('Gerar arquivo de teste', async () => {
+    const mb = +s.value; out.replaceChildren(); last = null; setRes('mem', 'run', 'Montando ' + mb + ' MB em memória…'); progress('mem', 0); mark('mem', mb + ' MB'); const t0 = performance.now();
+    try {
+      let chunks = []; for (let i = 0; i < mb; i++) { const u = new Uint8Array(MB); u.fill(i & 255); chunks.push(u); if (i % 16 === 15) { progress('mem', i / mb); await tick(); } }
+      const blob = new Blob(chunks, { type: 'application/octet-stream' }); chunks = null; await tick();
+      const ms = performance.now() - t0; last = new File([blob], 'teste_' + mb + 'MB.tme', { type: 'application/octet-stream' });
+      const t1 = performance.now(); await last.slice(Math.floor(mb / 2) * MB, Math.floor(mb / 2) * MB + 4 * MB).arrayBuffer();
+      setRes('mem', 'ok', 'Gerou ' + fmtB(last.size) + ' em ' + sec(ms) + '. Leitura de um trecho do meio: ' + sec(performance.now() - t1) + '.\nSe a aba recarregou durante o teste, este é o limite de memória do aparelho.\nAgora teste baixar e compartilhar o arquivo gerado.');
+      out.append(btn('Baixar', () => download(last, last.name)), btn('Compartilhar', async () => {
+        try { if (!navigator.share) throw new Error('navigator.share não existe'); if (navigator.canShare && !navigator.canShare({ files: [last] })) throw new Error('canShare recusou este arquivo'); await navigator.share({ files: [last], title: last.name }); setRes('mem', 'ok', RES.mem.detail + '\nCompartilhar ' + fmtB(last.size) + ': aceito.'); }
+        catch (e) { setRes('mem', e.name === 'AbortError' ? 'ok' : 'warn', RES.mem.detail + '\nCompartilhar: ' + errStr(e)); }
+      }));
+    } catch (e) { setRes('mem', 'fail', 'Falhou com ' + mb + ' MB: ' + errStr(e)); }
+    finally { unmark(); progress('mem', null); }
+  }, 'primary'), out);
+}
+// ---------- 9 .tme ----------
+{
+  const c = CARDS.tme, inp = el('input', { type: 'file', id: 'inTme' }), lab = el('label', { class: 'btn primary', for: 'inTme' }, 'Escolher .tme'); let file = null, zip = null; const L = [];
+  const show = (st, extra = []) => setRes('tme', st, L.concat(extra).join('\n'));
+  const out = el('div', { class: 'acts' });
+  inp.addEventListener('change', async () => {
+    file = inp.files[0]; inp.value = ''; if (!file) return; out.replaceChildren(); L.length = 0; zip = null;
+    L.push('Arquivo: ' + file.name, 'Tamanho: ' + fmtB(file.size) + ' · tipo: ' + (file.type || 'n/d'));
+    show('run', ['Abrindo…']);
+    try {
+      const t0 = performance.now(); zip = await openZip(file); const tO = performance.now() - t0;
+      const files = zip.entries.filter(e => !e.isDir), total = files.reduce((s, e) => s + e.usize, 0);
+      L.push('Diretório lido em ' + sec(tO) + ': ' + files.length + ' arquivos, ' + (zip.entries.length - files.length) + ' pastas', 'Descomprimido: ' + fmtB(total));
+      const mid = Math.max(0, Math.floor(file.size / 2) - 4 * MB), t1 = performance.now(); const b = await file.slice(mid, mid + 8 * MB).arrayBuffer(); const rms = performance.now() - t1;
+      L.push('Leitura direta de ' + fmtB(b.byteLength) + ' do meio do arquivo: ' + sec(rms) + ' (' + (b.byteLength / MB / (rms / 1000)).toFixed(0) + ' MB/s)');
+      show('info', ['Use os botões abaixo para medir a verificação.']);
+      out.append(btn('Verificar a maior entrada', async () => {
+        const big = files.reduce((a, e) => (e.usize > a.usize ? e : a), files[0]); mark('tme-maior', big.name); show('run', ['Verificando ' + big.name.split('/').pop() + ' (' + fmtB(big.usize) + ')…']); const t = performance.now();
+        try { const r = await verifyEntry(file, big); const ms = performance.now() - t; show(r.ok ? 'ok' : 'fail', ['Maior entrada: ' + big.name.split('/').pop() + ' · ' + fmtB(big.usize), 'CRC-32 ' + (r.ok ? 'confere' : 'DIVERGE') + ' em ' + sec(ms) + ' (' + (big.usize / MB / (ms / 1000)).toFixed(0) + ' MB/s descomprimido)']); } catch (e) { show('fail', [errStr(e)]); } finally { unmark(); }
+      }), btn('Verificar todas as entradas', async () => {
+        mark('tme-todas', file.name); const t = performance.now(); let done = 0, bad = 0; progress('tme', 0);
+        try { for (const e of files) { const r = await verifyEntry(file, e, n => { done += n; progress('tme', done / (total || 1)); }); if (!r.ok) bad++; await tick(); }
+          const ms = performance.now() - t; show(bad ? 'fail' : 'ok', ['Verificou ' + files.length + ' arquivos (' + fmtB(total) + ') em ' + sec(ms) + ' (' + (total / MB / (ms / 1000)).toFixed(0) + ' MB/s)', bad ? bad + ' com divergência!' : 'Todos os CRC-32 conferem.']); }
+        catch (e) { show('fail', [errStr(e)]); } finally { unmark(); progress('tme', null); }
+      }));
+    } catch (e) { show('fail', [errStr(e)]); }
+  });
+  c.acts.append(lab, inp, out);
+}
+// ---------- 10 pasta ----------
+{
+  const c = CARDS.folder, d = el('input', { type: 'file', id: 'inDir', webkitdirectory: true, multiple: true }), m = el('input', { type: 'file', id: 'inMulti', multiple: true });
+  const sum = (list, tag) => { const a = [...list], withPath = a.filter(f => f.webkitRelativePath && f.webkitRelativePath.includes('/')).length, tot = a.reduce((s, f) => s + f.size, 0);
+    return [tag + ': ' + a.length + ' arquivo(s), ' + fmtB(tot), 'Com caminho relativo (pastas): ' + withPath, ...a.slice(0, 5).map(f => '  ' + (f.webkitRelativePath || f.name))]; };
+  d.addEventListener('change', () => { const a = [...d.files]; const withPath = a.filter(f => f.webkitRelativePath && f.webkitRelativePath.includes('/')).length; setRes('folder', !a.length ? 'fail' : withPath ? 'ok' : 'warn', sum(a, 'Pasta') .join('\n') + (a.length && !withPath ? '\nO navegador entregou os arquivos SEM a estrutura de pastas.' : '')); d.value = ''; });
+  m.addEventListener('change', () => { const prev = RES.folder.detail; setRes('folder', RES.folder.status === 'idle' ? 'info' : RES.folder.status, (prev ? prev + '\n\n' : '') + sum(m.files, 'Vários arquivos').join('\n')); m.value = ''; });
+  c.acts.append(el('label', { class: 'btn primary', for: 'inDir' }, 'Escolher pasta'), d, el('label', { class: 'btn', for: 'inMulti' }, 'Escolher vários arquivos'), m);
+}
+// ---------- 11 compartilhar ----------
+{
+  const c = CARDS.share; let testFile = null; const L = [];
+  const mkSmall = async (type) => { const items = [{ name: 'dlc_teste/', isDir: true, size: 0, mtimeMs: Date.now(), method: 0, attr: 0x10, ntfs: true }, { name: 'dlc_teste/option.tmc', isDir: false, size: 20, mtimeMs: Date.now(), method: 0, attr: 0x20, ntfs: true, getBlob: async () => new Blob(['teste Hangar\n']) }]; const b = await buildZip(items, items); return new File([b], 'teste_hangar.tme', { type }); };
+  const out = (st) => setRes('share', st, L.join('\n'));
+  c.acts.append(
+    btn('Verificar canShare', async () => {
+      L.length = 0; if (!navigator.canShare) { L.push('navigator.canShare não existe.'); return out('fail'); }
+      for (const t of ['application/octet-stream', 'application/zip', '']) { const f = await mkSmall(t); let r; try { r = navigator.canShare({ files: [f] }); } catch (e) { r = 'erro ' + errStr(e); } L.push('canShare(.tme, tipo "' + (t || 'vazio') + '"): ' + r); }
+      out('info');
+    }, 'primary'),
+    btn('Compartilhar teste_hangar.tme', async () => {
+      L.length = 0; try { if (!testFile) testFile = await mkSmall('application/octet-stream'); if (!navigator.share) throw new Error('navigator.share não existe'); await navigator.share({ files: [testFile], title: 'Teste Hangar' }); L.push('Compartilhar: concluído (a folha abriu e foi usada).'); out('ok'); }
+      catch (e) { L.push('Compartilhar: ' + errStr(e)); out(e.name === 'AbortError' ? 'warn' : 'fail'); if (e.name === 'AbortError') L.push('(Você cancelou a folha: isso conta como "abriu".)'); out(e.name === 'AbortError' ? 'warn' : 'fail'); }
+    }),
+    btn('Baixar teste_hangar.tme', async () => { L.length = 0; const f = await mkSmall('application/octet-stream'); download(f, f.name); L.push('Download iniciado. Veja se apareceu em Arquivos > Downloads e se o nome terminou em .tme (e não .zip).'); out('info'); })
+  );
+}
+
+// ---------- 13 exportar do OPFS ----------
+{
+  const s = sel([250, 500, 800, 1024], 500), c = CARDS.exp, out = el('div', { class: 'acts' }); let file = null, root = null;
+  c.acts.append(s, btn('Gerar no disco', async () => {
+    const mb = +s.value, name = 'export-teste.tme'; out.replaceChildren(); file = null; setRes('exp', 'run', 'Gravando ' + mb + ' MB no disco…'); progress('exp', 0); mark('exp', mb + ' MB');
+    try {
+      root = await navigator.storage.getDirectory(); try { await root.removeEntry(name); } catch (_) {}
+      const wk = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })));
+      const r = await new Promise((res, rej) => { wk.onmessage = e => { if (e.data.progress != null) progress('exp', e.data.progress); else if (e.data.error) rej(new Error(e.data.error)); else res(e.data); }; wk.onerror = e => rej(new Error(e.message || 'erro')); wk.postMessage({ op: 'write', mb, name }); });
+      wk.terminate(); const f = await (await root.getFileHandle(name)).getFile();
+      file = new File([f], 'export-teste_' + mb + 'MB.tme', { type: 'application/octet-stream' });
+      setRes('exp', 'ok', 'Arquivo em disco: ' + fmtB(f.size) + ' (gravado em ' + sec(r.ms) + ').\nAgora toque em Compartilhar e em Baixar. Se a aba recarregar, o iOS tentou carregar o arquivo na memória.');
+      out.append(btn('Compartilhar', async () => { try { if (navigator.canShare && !navigator.canShare({ files: [file] })) throw new Error('canShare recusou'); await navigator.share({ files: [file], title: file.name }); setRes('exp', 'ok', RES.exp.detail + '\nCompartilhar ' + fmtB(file.size) + ': aceito.'); } catch (e) { setRes('exp', e.name === 'AbortError' ? 'ok' : 'warn', RES.exp.detail + '\nCompartilhar: ' + errStr(e)); } }),
+        btn('Baixar', () => { download(file, file.name); setRes('exp', 'ok', RES.exp.detail + '\nDownload iniciado.'); }),
+        btn('Apagar teste', async () => { try { await root.removeEntry(name); out.replaceChildren(); file = null; setRes('exp', 'info', 'Arquivo de teste apagado.'); } catch (e) { setRes('exp', 'warn', errStr(e)); } }));
+    } catch (e) { setRes('exp', 'fail', 'Falhou com ' + mb + ' MB: ' + errStr(e)); }
+    finally { unmark(); progress('exp', null); }
+  }, 'primary'), out);
+}
+// ---------- 12 gestos ----------
+{
+  const c = CARDS.gest, notes = []; const area = el('div', { class: 'gest', tabindex: '0' }, 'Pressione e segure aqui, ou arraste para o lado'); let down = null, timer = null, long = false, swiped = false;
+  const note = t => { notes.push(t); if (notes.length > 12) notes.shift(); const good = notes.some(n => n.startsWith('pressionar e segurar disparou')) && !notes.some(n => n.startsWith('pointercancel')); setRes('gest', good ? 'ok' : 'info', notes.join('\n')); };
+  area.addEventListener('pointerdown', e => { down = { t: performance.now(), x: e.clientX, y: e.clientY, edge: Math.round(Math.min(e.clientX, innerWidth - e.clientX)) }; long = false; swiped = false; clearTimeout(timer); timer = setTimeout(() => { long = true; note('pressionar e segurar disparou aos ' + Math.round(performance.now() - down.t) + ' ms'); }, 500); });
+  area.addEventListener('pointermove', e => { if (!down || swiped) return; const dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.abs(dx) > 40 && Math.abs(dy) < 24) { swiped = true; clearTimeout(timer); note('arraste horizontal detectado (' + Math.round(dx) + ' px; início a ' + down.edge + ' px da borda)'); } });
+  area.addEventListener('pointerup', () => { if (!down) return; clearTimeout(timer); note('soltou após ' + Math.round(performance.now() - down.t) + ' ms' + (long ? ' (pressionar e segurar já tinha disparado)' : '')); down = null; });
+  area.addEventListener('pointercancel', () => { clearTimeout(timer); note('pointercancel: o iOS tomou o gesto (ex.: voltar do Safari ou rolagem)'); down = null; });
+  area.addEventListener('contextmenu', e => { note('evento contextmenu disparou (menu nativo bloqueado)'); e.preventDefault(); });
+  c.acts.append(area, btn('Limpar', () => { notes.length = 0; setRes('gest', 'idle', ''); }));
+}
+// ---------- relatório ----------
+const rep = el('section', { class: 'card', id: 'c-rep' }, el('header', {}, el('h2', {}, 'Relatório')), el('p', { class: 'desc' }, 'Depois de rodar os testes, copie ou compartilhe e cole na conversa comigo.'));
+const ta = el('textarea', { class: 'rep', readonly: true, rows: 10, 'aria-label': 'Relatório' });
+function buildReport() {
+  const L = ['HANGAR · DIAGNÓSTICO · build ' + BUILD, new Date().toLocaleString('pt-BR'), ''];
+  for (const id of ORDER) { const r = RES[id]; L.push('[' + LABEL[r.status] + '] ' + r.title); if (r.detail) L.push(r.detail.split('\n').map(x => '   ' + x).join('\n')); L.push(''); }
+  if (window.__crash) L.push('!! A aba foi encerrada na execução anterior durante: ' + window.__crash.name + ' (' + window.__crash.detail + ')');
+  ta.value = L.join('\n').trim();
+}
+rep.append(ta, el('div', { class: 'acts' },
+  btn('Copiar relatório', async () => { buildReport(); try { await navigator.clipboard.writeText(ta.value); } catch (_) { ta.select(); } }, 'primary'),
+  btn('Compartilhar relatório', async () => { buildReport(); try { await navigator.share({ title: 'Relatório Hangar', text: ta.value }); } catch (_) {} }),
+  btn('Baixar .txt', () => { buildReport(); download(new Blob([ta.value], { type: 'text/plain' }), 'hangar-diagnostico.txt'); })));
+document.body.querySelector('main').append(rep);
+
+// ---------- início ----------
+$('#build').textContent = 'build ' + BUILD;
+const crash = LS.get(MARK);
+if (crash) { window.__crash = crash; unmark(); $('#banner').hidden = false; $('#banner').textContent = 'A aba foi encerrada pelo sistema durante o teste "' + crash.name + '" (' + crash.detail + '). Isso mostra um limite real deste aparelho. Anote o tamanho e rode de novo com um valor menor.'; }
+const saved = LS.get(SAVED);
+if (saved) for (const id of ORDER) if (saved[id] && saved[id].status !== 'idle' && !['env', 'features', 'zip', 'storage', 'sw'].includes(id) && saved[id].status !== 'run') { setRes(id, saved[id].status, '(resultado salvo da última vez)\n' + saved[id].detail); }
+async function quick() { testEnv(); testFeatures(); await testZip(); await testStorage(); await testSW(); buildReport(); }
+$('#again').addEventListener('click', quick);
+quick();
+
+</script>
+</body>
+</html>

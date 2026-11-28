@@ -1,6 +1,7 @@
 // Service worker do Hangar. Rede primeiro (para atualizações chegarem), cache como reserva offline.
-const CACHE = 'hangar-0.1.0-202611281657';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'hangar-0.2.0-etapa1';
+const SHELL = ['./', './index.html', './diag.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png',
+  './ui/app.css', './ui/app.js', './ui/panel.js', './ui/util.js', './core/zip.js', './vfs/archive.js', './vfs/opfs.js', './vfs/session.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k.startsWith('hangar-')).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
