@@ -1,7 +1,7 @@
-// Service worker do Hangar. Rede primeiro (para atualizações chegarem), cache como reserva offline.
-const CACHE = 'hangar-1.0.0';
+// Service worker do Alv Files. Rede primeiro (para atualizações chegarem), cache como reserva offline.
+const CACHE = 'hangar-alvfiles-1.1.0';
 const SHELL = ['./', './index.html', './diag.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png',
-  './ui/app.css', './ui/app.js', './ui/panel.js', './ui/util.js', './ui/dialogs.js', './ui/viewers.js',
+  './ui/app.css', './ui/app.js', './ui/panel.js', './ui/util.js', './ui/dialogs.js', './ui/viewers.js', './ui/home.js',
   './core/zip.js', './core/zipwrite.js', './core/text.js', './core/dds.js',
   './vfs/archive.js', './vfs/opfs.js', './vfs/opfs-worker.js', './vfs/session.js', './vfs/ops.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

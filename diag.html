@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#0e1217">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Hangar">
+<meta name="apple-mobile-web-app-title" content="Alv Files">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Hangar</title>
+<title>Alv Files · Diagnóstico</title>
 <style>
 :root{--bg:#0e1217;--card:#161c24;--line:#252e3a;--fg:#e8edf3;--muted:#93a0b0;--accent:#6ca0e6;--ok:#5dd39e;--warn:#f0b64a;--fail:#ff7b72;--run:#6ca0e6}
 *{box-sizing:border-box}
@@ -43,7 +43,7 @@ progress{width:100%;height:8px;accent-color:var(--accent);margin-top:6px}
 </head>
 <body>
 <main>
-<header class="top"><h1>Hangar · Diagnóstico</h1><span class="build" id="build"></span></header>
+<header class="top"><h1>Alv Files · Diagnóstico</h1><span class="build" id="build"></span></header>
 <p style="margin:0 0 6px"><a href="./" style="color:var(--accent)">← Voltar para o app</a></p>
 <p class="lead"><b>Etapa 0 · Diagnóstico.</b> Rode no Safari; depois instale na Tela de Início (Compartilhar → Adicionar à Tela de Início) e rode de novo. Os testes rápidos começam sozinhos; os demais têm botão.</p>
 <div class="acts" style="margin-top:0"><button class="btn" id="again" type="button">Repetir testes rápidos</button></div>
@@ -488,14 +488,14 @@ async function verifyStamps(file, n) {
 const rep = el('section', { class: 'card', id: 'c-rep' }, el('header', {}, el('h2', {}, 'Relatório')), el('p', { class: 'desc' }, 'Depois de rodar os testes, copie ou compartilhe e cole na conversa comigo.'));
 const ta = el('textarea', { class: 'rep', readonly: true, rows: 10, 'aria-label': 'Relatório' });
 function buildReport() {
-  const L = ['HANGAR · DIAGNÓSTICO · build ' + BUILD, new Date().toLocaleString('pt-BR'), ''];
+  const L = ['ALV FILES · DIAGNÓSTICO · build ' + BUILD, new Date().toLocaleString('pt-BR'), ''];
   for (const id of ORDER) { const r = RES[id]; L.push('[' + LABEL[r.status] + '] ' + r.title); if (r.detail) L.push(r.detail.split('\n').map(x => '   ' + x).join('\n')); L.push(''); }
   if (window.__crash) L.push('!! A aba foi encerrada na execução anterior durante: ' + window.__crash.name + ' (' + window.__crash.detail + ')');
   ta.value = L.join('\n').trim();
 }
 rep.append(ta, el('div', { class: 'acts' },
   btn('Copiar relatório', async () => { buildReport(); try { await navigator.clipboard.writeText(ta.value); } catch (_) { ta.select(); } }, 'primary'),
-  btn('Compartilhar relatório', async () => { buildReport(); try { await navigator.share({ title: 'Relatório Hangar', text: ta.value }); } catch (_) {} }),
+  btn('Compartilhar relatório', async () => { buildReport(); try { await navigator.share({ title: 'Relatório Alv Files', text: ta.value }); } catch (_) {} }),
   btn('Baixar .txt', () => { buildReport(); download(new Blob([ta.value], { type: 'text/plain' }), 'hangar-diagnostico.txt'); })));
 document.body.querySelector('main').append(rep);
 

@@ -104,7 +104,7 @@ export async function openImage(app, prov, item) {
         await new Promise((res, rej) => { view.onload = res; view.onerror = () => rej(new Error('Imagem embutida não decodificou.')); });
         info.textContent = view.naturalWidth + '×' + view.naturalHeight + ' px · ' + (png >= 0 ? 'PNG' : 'JPEG') + ' embutido no byte ' + o;
       } else {
-        throw new Error('Formato .' + e + ' ainda não reconhecido. O Hangar só mostra o que já foi testado com arquivos reais; me mande uma amostra para eu adicionar o suporte.\n\nCabeçalho (64 bytes):\n' + hexHead(u8));
+        throw new Error('Formato .' + e + ' ainda não reconhecido. O Alv Files só mostra o que já foi testado com arquivos reais; me mande uma amostra para eu adicionar o suporte.\n\nCabeçalho (64 bytes):\n' + hexHead(u8));
       }
     }
   } catch (err) {

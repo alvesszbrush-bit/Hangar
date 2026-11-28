@@ -1,5 +1,5 @@
-# Hangar
-Gerenciador de arquivos para mods do Aerofly FS (.tme) no iPhone/iPad, como app web instalável (PWA), no estilo do MT Manager.
+# Alv Files
+Gerenciador de arquivos minimalista para mods do Aerofly FS (.tme) no iPhone/iPad, como app web instalável (PWA), no estilo do MT Manager.
 
 Publicado pelo GitHub Pages (branch `main`, pasta raiz). Sem etapa de build: os arquivos do repositório são o app.
 
@@ -33,3 +33,6 @@ Publicado pelo GitHub Pages (branch `main`, pasta raiz). Sem etapa de build: os 
 - `.ttx` do Aerofly: só é exibido se tiver um DDS/PNG/JPEG embutido; outros formatos aparecem em hex até haver uma amostra para testar.
 - Sem ZIP64: pacotes acima de 4 GB não são gravados.
 - Alterações pendentes de um .tme ficam só na memória: salve antes de fechar o app.
+
+## Créditos
+Projeto desenvolvido por @alvesszfs. TikTok: [@alvesszfs](https://www.tiktok.com/@alvesszfs) · Discord: @matthsz1

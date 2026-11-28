@@ -1,4 +1,4 @@
-// Provedor "Armazenamento do app": a área de disco privada do Hangar no Safari (OPFS). Persistente.
+// Provedor "Armazenamento do app": a área de disco privada do Alv Files no Safari (OPFS). Persistente.
 // Gravações passam pelo worker (opfs-worker.js), em fluxo.
 
 export const opfsSupported = () => !!(navigator.storage && navigator.storage.getDirectory);

@@ -1,15 +1,24 @@
 {
-  "name": "Hangar",
-  "short_name": "Hangar",
-  "description": "Gerenciador de arquivos para mods do Aerofly FS, com explorador de .tme.",
+  "name": "Alv Files",
+  "short_name": "Alv Files",
+  "description": "Gerenciador de arquivos .tme do Aerofly FS no iPhone e iPad.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0e1217",
-  "theme_color": "#0e1217",
+  "background_color": "#0a0a0d",
+  "theme_color": "#0a0a0d",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }

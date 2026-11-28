@@ -1,8 +1,9 @@
-// Hangar · app principal: painéis, ações de arquivo, importar/exportar, editar .tme e visualizadores.
+// Alv Files · app principal: painéis, ações de arquivo, importar/exportar, editar .tme e visualizadores.
 import { el, fmtVal, errStr, LS, ICON, fmtB, ext, isArchiveName, isText, isImage, MB } from './util.js';
 import { Panel } from './panel.js';
 import { sheet, menu, confirm, alertBox, choose, prompt, progress } from './dialogs.js';
 import { openEditor, openImage, openHex } from './viewers.js';
+import { createHome } from './home.js';
 import { opfsProvider, opfsSupported, opfsSink, cleanTmp, TMP } from '../vfs/opfs.js';
 import { sessionProvider, addSessionFile, sessionCount, onSessionChange } from '../vfs/session.js';
 import { openArchive } from '../vfs/archive.js';
@@ -10,7 +11,8 @@ import { transfer, removeAll, renameItem, uniqueName, validName, join, dirName }
 import { writeZip } from '../core/zipwrite.js';
 import { validateTmc, decodeText } from '../core/text.js';
 
-export const BUILD = '1.0.0 · Etapas 1–6';
+export const BUILD = '1.1.0';
+const LOGO = '<svg viewBox="0 0 512 512"><path d="M150 388 L236 124 H292 L378 388 H318 L300 330 H228 L210 388 Z M244 280 H284 L264 214 Z" fill="currentColor"/><rect x="150" y="408" width="228" height="18" rx="9" fill="#e10600"/></svg>';
 const SHARE_LIMIT = 800 * MB;   // medido no iPhone: acima disso a folha de Compartilhar trava
 const opfs = opfsProvider();
 
@@ -23,13 +25,13 @@ const home = {
   kind: 'home', label: 'Início', writable: false,
   async list() {
     const L = [
-      { name: 'Armazenamento do app', isDir: true, target: opfs, path: '#opfs', sub: opfsSupported() ? 'Arquivos guardados no Hangar' + (usage ? ' · ' + fmtB(usage) + ' em uso' : '') : 'Indisponível neste navegador' },
+      { name: 'Armazenamento do app', isDir: true, target: opfs, path: '#opfs', sub: opfsSupported() ? 'Arquivos guardados no Alv Files' + (usage ? ' · ' + fmtB(usage) + ' em uso' : '') : 'Indisponível neste navegador' },
       { name: 'Abertos nesta sessão', isDir: true, target: sessionProvider, path: '#session', sub: sessionCount() ? sessionCount() + (sessionCount() === 1 ? ' arquivo' : ' arquivos') + ' · usados sem cópia' : 'Nenhum ainda · use "Abrir .tme"' },
     ];
     for (const f of favs()) L.push({ name: f.split('/').pop(), isDir: true, target: opfs, targetPath: f, fav: true, path: '#fav:' + f, sub: 'Favorito · /' + f });
     return L;
   },
-  async info() { return [['Hangar', 'build ' + BUILD], ['Pressionar e segurar', 'Abre o menu de ações de um item (copiar, mover, renomear, exportar…)'], ['Onde ficam os arquivos', 'No armazenamento privado do app, dentro do Safari. Para levar ao Aerofly, use Exportar → Salvar em Arquivos.']]; },
+  async info() { return [['Alv Files', 'build ' + BUILD], ['Pressionar e segurar', 'Abre o menu de ações de um item (copiar, mover, renomear, exportar…)'], ['Onde ficam os arquivos', 'No armazenamento privado do app, dentro do Safari. Para levar ao Aerofly, use Exportar → Salvar em Arquivos.']]; },
 };
 let usage = 0;
 async function updateUsage() { try { usage = (await navigator.storage.estimate()).usage || 0; } catch (_) {} }
@@ -97,7 +99,7 @@ async function showInfo(panel, item) {
   const prov = item && item.target ? item.target : panel.prov;
   const path = item ? (item.target ? item.targetPath || '' : item.path) : panel.cur.path;
   let rows; try { rows = await prov.info(path); } catch (e) { return toast(errStr(e)); }
-  const title = item ? item.name : (path ? path.split('/').pop() : panel.atHome ? 'Hangar' : prov.label);
+  const title = item ? item.name : (path ? path.split('/').pop() : panel.atHome ? 'Alv Files' : prov.label);
   const res = el('pre', { class: 'detail', hidden: true }), bar = el('progress', { max: 1, value: 0, hidden: true });
   const body = [el('dl', { class: 'props' }, rows.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, fmtVal(v))])), bar, res];
   const actions = [];
@@ -161,18 +163,19 @@ async function itemMenu(panel, it) {
     }
   } catch (e) { fail('Não foi possível concluir', e); }
 }
+async function homeMenu() {
+  const v = await menu('Alv Files', [
+    opfsSupported() ? { label: 'Exportar backup do app (.zip)', value: 'backup', icon: ICON.shield, hint: 'Tudo o que está no armazenamento do app, num .zip' } : null,
+    { label: 'Pedir armazenamento persistente', value: 'persist', icon: ICON.shield, hint: 'Reduz o risco de o Safari apagar seus arquivos' },
+    { label: 'Página de diagnóstico', value: 'diag', icon: ICON.info },
+    { label: 'Sobre o Alv Files', value: 'info', icon: ICON.info },
+  ]);
+  if (v === 'backup') backupUI(); else if (v === 'persist') { await persistUI(); refreshHome(); } else if (v === 'diag') location.href = 'diag.html';
+  else if (v === 'info') await sheet({ title: 'Alv Files', body: [el('dl', { class: 'props' }, (await home.info()).flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, fmtVal(v))])), el('p', { class: 'hint' }, 'Projeto desenvolvido por @alvesszfs · TikTok @alvesszfs · Discord @matthsz1')], actions: [{ label: 'Fechar', value: null, primary: true }] });
+}
 async function folderMenu(panel) {
   const prov = panel.prov, path = panel.cur.path;
-  if (panel.atHome) {
-    const v = await menu('Hangar', [
-      opfsSupported() ? { label: 'Exportar backup do app (.zip)', value: 'backup', icon: ICON.shield, hint: 'Tudo o que está no armazenamento do app, num .zip' } : null,
-      { label: 'Pedir armazenamento persistente', value: 'persist', icon: ICON.shield, hint: 'Reduz o risco de o Safari apagar seus arquivos' },
-      { label: 'Página de diagnóstico', value: 'diag', icon: ICON.info },
-      { label: 'Sobre o Hangar', value: 'info', icon: ICON.info },
-    ].filter(Boolean));
-    if (v === 'backup') backupUI(); else if (v === 'persist') persistUI(); else if (v === 'diag') location.href = 'diag.html'; else if (v === 'info') showInfo(panel, null);
-    return;
-  }
+  if (panel.atHome) return homeMenu();
   const arc = prov.kind === 'archive' ? prov : null;
   const v = await menu(path ? path.split('/').pop() : prov.label, [
     { label: 'Selecionar', value: 'select', icon: ICON.select },
@@ -442,11 +445,12 @@ Object.assign(app, { home, toast, busy, blobOf, saveCopyToApp, openItem, showInf
 const A = new Panel(app, 'a'), B = new Panel(app, 'b');
 let active = A, layout = LS.get('hangar.layout', 'single');
 const panes = el('div', { class: 'panes' }, A.root, B.root);
-const layoutBtn = el('button', { class: 'tbtn', type: 'button', onclick: () => setLayout(layout === 'dual' ? 'single' : 'dual') });
+const layoutBtn = el('button', { class: 'dbtn', type: 'button', onclick: () => { setLayout(layout === 'dual' ? 'single' : 'dual'); showView('files'); } });
 function setLayout(l) {
   layout = l; LS.set('hangar.layout', l); panes.classList.toggle('dual', l === 'dual'); B.root.hidden = l !== 'dual';
   if (l !== 'dual') active = A;
-  layoutBtn.innerHTML = (l === 'dual' ? ICON.single : ICON.dual) + '<span>' + (l === 'dual' ? 'Um painel' : 'Dois painéis') + '</span>';
+  layoutBtn.innerHTML = l === 'dual' ? ICON.single : ICON.dual;
+  layoutBtn.setAttribute('aria-label', l === 'dual' ? 'Um painel' : 'Dois painéis'); layoutBtn.title = l === 'dual' ? 'Um painel' : 'Dois painéis';
   layoutBtn.setAttribute('aria-pressed', l === 'dual');
   paintActive();
 }
@@ -465,6 +469,7 @@ async function refreshAll() {
       await p.go(t);
     }
   }
+  refreshHome();
 }
 function saveState() {
   const s = {}; for (const p of [A, B]) { const t = p.trail; if (t.length === 2 && t[1].prov === opfs) s[p.id] = { opfs: t[1].path }; else if (t.length === 2 && t[1].prov === sessionProvider) s[p.id] = { session: true }; }
@@ -475,22 +480,114 @@ function saveState() {
 const input = el('input', { type: 'file', id: 'pick', multiple: true, class: 'hidden-input' });
 input.addEventListener('change', async () => {
   const list = [...input.files]; input.value = ''; if (!list.length) return;
+  showView('files');
   const target = active, names = list.map(f => addSessionFile(f));
   const firstArc = list.findIndex(f => isArchiveName(f.name));
   if (firstArc >= 0) { await target.go([{ prov: home, path: '' }, { prov: sessionProvider, path: '' }]); await openArchiveIn(target, sessionProvider, { name: names[firstArc], path: names[firstArc], isDir: false }); if (list.length > 1) toast((list.length - 1) + ' outro(s) arquivo(s) em "Abertos nesta sessão".'); }
   else { await target.go([{ prov: home, path: '' }, { prov: sessionProvider, path: '' }]); toast('Nenhum .tme/.zip na seleção. Os arquivos estão em "Abertos nesta sessão".'); }
 });
-onSessionChange(() => { for (const p of [A, B]) if (p.atHome || p.prov === sessionProvider) p.refresh().catch(() => {}); });
+onSessionChange(() => { for (const p of [A, B]) if (p.atHome || p.prov === sessionProvider) p.refresh().catch(() => {}); refreshHome(); });
+
+// ---------- busca ----------
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+async function search(term) {
+  const t = norm(term), out = [];
+  for (const f of await sessionProvider.list('')) if (norm(f.name).includes(t)) out.push({ kind: 'session', name: f.name, path: f.path, isDir: false, sub: 'Aberto nesta sessão · ' + fmtB(f.size) });
+  if (opfsSupported()) {
+    let seen = 0;
+    const walk = async path => {
+      for (const it of await opfs.list(path)) {
+        if (++seen > 5000 || out.length >= 40) return;
+        if (norm(it.name).includes(t)) out.push({ kind: 'opfs', name: it.name, path: it.path, isDir: it.isDir, sub: '/' + it.path + (it.isDir ? '' : ' · ' + fmtB(it.size)) });
+        if (it.isDir) await walk(it.path);
+      }
+    };
+    try { await walk(''); } catch (_) {}
+  }
+  return out.slice(0, 40);
+}
+async function openResult(r) {
+  showView('files');
+  const p = active;
+  if (r.kind === 'session') { await p.go([{ prov: home, path: '' }, { prov: sessionProvider, path: '' }]); return openArchiveIn(p, sessionProvider, { name: r.name, path: r.path, isDir: false }); }
+  const dir = r.isDir ? r.path : dirName(r.path);
+  if (await p.go([{ prov: home, path: '' }, { prov: opfs, path: dir }]) && !r.isDir) {
+    const row = [...p.list.querySelectorAll('.row')].find(x => { const it = p.itemAt(x); return it && it.path === r.path; });
+    if (row) { row.scrollIntoView({ block: 'center' }); row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1600); }
+  }
+}
+
+// ---------- tela inicial ----------
+const homeView = createHome({
+  async stats() {
+    let quota = 0, persisted = false; try { const e = await navigator.storage.estimate(); quota = e.quota || 0; usage = e.usage || 0; } catch (_) {}
+    try { persisted = await navigator.storage.persisted(); } catch (_) {}
+    const session = await sessionProvider.list('');
+    return { supported: opfsSupported(), usage, quota, persisted, session, favs: favs(), pending: [...archives.values()].reduce((s, a) => s + a.changeCount, 0) };
+  },
+  search, openResult, homeMenu,
+  async goOpfs(path) { showView('files'); await active.go([{ prov: home, path: '' }, { prov: opfs, path: path || '' }]); },
+  async goSession() { showView('files'); await active.go([{ prov: home, path: '' }, { prov: sessionProvider, path: '' }]); },
+  async openSession(name) { showView('files'); await active.go([{ prov: home, path: '' }, { prov: sessionProvider, path: '' }]); await openArchiveIn(active, sessionProvider, { name, path: name, isDir: false }); },
+});
+let homeT = null;
+function refreshHome() { clearTimeout(homeT); homeT = setTimeout(() => { homeView.refresh().catch(() => {}); updateDock(); }, 60); }
+
+// ---------- barra inferior ----------
+const usageFill = el('span', { class: 'ufill' }), usageTxt = el('span', { class: 'utxt' });
+const dbtn = (label, icon, fn) => el('button', { class: 'dbtn', type: 'button', 'aria-label': label, title: label, html: icon, onclick: fn });
+const dock = el('div', { class: 'dock glass' },
+  el('div', { class: 'dock-id' }, el('span', { class: 'dock-logo', html: LOGO }), el('span', { class: 'dock-txt' }, el('b', {}, 'Alv Files'), el('small', {}, 'v' + BUILD.split(' ')[0]))),
+  el('div', { class: 'dock-ctl' },
+    layoutBtn,
+    dbtn('Importar arquivos para o app', ICON.download, async () => { showView('files'); if (!active.prov.writable) await active.go([{ prov: home, path: '' }, { prov: opfs, path: '' }]); importUI(active); }),
+    el('label', { class: 'dplay', for: 'pick', title: 'Abrir .tme', 'aria-label': 'Abrir .tme', html: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>' }),
+    dbtn('Exportar backup do app', ICON.shield, () => backupUI()),
+    dbtn('Atualizar', ICON.refresh, () => refreshAll())),
+  el('div', { class: 'dock-use', title: 'Uso do armazenamento do app' }, el('span', { class: 'mini', html: ICON.drive }), el('span', { class: 'ubar' }, usageFill), usageTxt));
+async function updateDock() {
+  let q = 0; try { const e = await navigator.storage.estimate(); q = e.quota || 0; usage = e.usage || 0; } catch (_) {}
+  usageFill.style.width = (q ? Math.max(usage ? 3 : 0, Math.min(100, usage / q * 100)) : 0) + '%';
+  usageTxt.textContent = fmtB(usage || 0);
+}
+
+// ---------- navegação (abas) ----------
+const TABS = [['home', 'Início'], ['files', 'Arquivos'], ['session', 'Abertos']];
+const tabBtns = TABS.map(([id, label]) => el('button', { class: 'tab', type: 'button', 'data-tab': id, onclick: () => onTab(id) }, label));
+let view = 'home';
+async function onTab(id) {
+  if (id === 'session') { showView('files', 'session'); await active.go([{ prov: home, path: '' }, { prov: sessionProvider, path: '' }]); return; }
+  showView(id);
+}
+function showView(v, tab) {
+  view = v; homeView.el.hidden = v !== 'home'; filesView.hidden = v !== 'files'; frame.classList.toggle('is-files', v === 'files');
+  const t = tab || v; for (const b of tabBtns) { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); }
+  if (v === 'home') refreshHome();
+  LS.set('hangar.view', v);
+}
+const filesView = el('section', { class: 'view files', hidden: true }, panes);
+const frame = el('main', { class: 'frame' }, homeView.el, filesView, dock);
+const nav = el('nav', { class: 'nav glass', 'aria-label': 'Principal' },
+  el('button', { class: 'brand', type: 'button', onclick: () => onTab('home'), 'aria-label': 'Alv Files, início' }, el('span', { class: 'brand-mark', html: LOGO }), el('span', { class: 'brand-name' }, 'Alv Files')),
+  el('div', { class: 'tabs' }, tabBtns));
+
+// ---------- créditos ----------
+const copyDiscord = async () => { try { await navigator.clipboard.writeText('matthsz1'); toast('Discord @matthsz1 copiado.'); } catch (_) { toast('Discord: @matthsz1'); } };
+const credits = el('footer', { class: 'credits' },
+  el('div', { class: 'socials' },
+    el('a', { class: 'social glass', href: 'https://www.tiktok.com/@alvesszfs', target: '_blank', rel: 'noopener' },
+      el('span', { class: 'avatar', html: '<svg viewBox="0 0 24 24"><path d="M14 3c.4 2.3 1.9 3.9 4.5 4.1v3a7.5 7.5 0 0 1-4.4-1.4v6.1a5.6 5.6 0 1 1-5.6-5.6c.3 0 .6 0 .9.1v3.1a2.6 2.6 0 1 0 1.7 2.4V3z" fill="currentColor"/></svg>' }),
+      el('span', { class: 'stxt' }, el('b', {}, '@alvesszfs'), el('small', {}, 'Siga no TikTok'))),
+    el('button', { class: 'social glass', type: 'button', onclick: copyDiscord },
+      el('span', { class: 'avatar', html: '<svg viewBox="0 0 24 24"><path d="M19.3 5.3A16 16 0 0 0 15.4 4l-.5 1a14.6 14.6 0 0 0-5.8 0L8.6 4a16 16 0 0 0-3.9 1.3C2.2 9 1.6 12.6 1.9 16.2a16 16 0 0 0 4.8 2.4l1-1.6c-.6-.2-1.1-.5-1.6-.8l.4-.3a11.4 11.4 0 0 0 11 0l.4.3c-.5.3-1 .6-1.6.8l1 1.6a16 16 0 0 0 4.8-2.4c.4-4.2-.7-7.8-2.8-10.9zM8.7 14c-.9 0-1.7-.9-1.7-2s.7-2 1.7-2 1.7.9 1.7 2-.8 2-1.7 2zm6.6 0c-.9 0-1.7-.9-1.7-2s.7-2 1.7-2 1.7.9 1.7 2-.8 2-1.7 2z" fill="currentColor"/></svg>' }),
+      el('span', { class: 'stxt' }, el('b', {}, '@matthsz1'), el('small', {}, 'Discord · toque para copiar')))),
+  el('p', { class: 'ver' }, 'Alv Files ' + BUILD),
+  el('p', { class: 'made' }, 'Projeto desenvolvido por ', el('b', {}, '@alvesszfs')));
 
 // ---------- montagem ----------
-document.body.append(
-  el('header', { class: 'top' },
-    el('div', { class: 'brand' }, el('h1', {}, 'Hangar'), el('span', { class: 'build' }, BUILD)),
-    el('div', { class: 'tools' },
-      el('label', { class: 'tbtn primary', for: 'pick', html: ICON.open + '<span>Abrir .tme</span>' }), input, importInput,
-      layoutBtn)),
-  panes, busyBox, toastBox);
+document.body.append(el('div', { class: 'bgfx', 'aria-hidden': 'true' }), el('div', { class: 'shell' }, nav, frame, credits), input, importInput, busyBox, toastBox);
 setLayout(layout);
+showView(LS.get('hangar.view', 'home') === 'files' ? 'files' : 'home');
 
 (async () => {
   if (opfsSupported()) await cleanTmp();
@@ -502,6 +599,7 @@ setLayout(layout);
     else if (s && s.session) await p.go([{ prov: home, path: '' }, { prov: sessionProvider, path: '' }]);
     else await p.refresh();
   }
+  refreshHome();
 })();
 window.addEventListener('beforeunload', e => { if ([...archives.values()].some(a => a.dirty)) { e.preventDefault(); e.returnValue = ''; } });
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('./sw.js').catch(() => {});

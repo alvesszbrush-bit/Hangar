@@ -53,7 +53,7 @@ export async function writeZip(sink, items, { onProgress, signal, comment } = {}
       else { const m = await measure(false); crc = m.crc; usize = m.usize; csize = m.csize; body = { again: true }; }
     }
     const offset = sink.pos;
-    if (offset + 30 + nb.length + csize > LIM) throw new Error('O pacote passaria de 4 GB, e o Hangar ainda não grava ZIP64.');
+    if (offset + 30 + nb.length + csize > LIM) throw new Error('O pacote passaria de 4 GB, e o Alv Files ainda não grava ZIP64.');
     const h = new Uint8Array(30 + nb.length), dv = new DataView(h.buffer);
     dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, ver, true); dv.setUint16(6, 0x800, true); dv.setUint16(8, method, true);
     dv.setUint16(10, dt.time, true); dv.setUint16(12, dt.date, true); dv.setUint32(14, crc, true); dv.setUint32(18, csize, true); dv.setUint32(22, usize, true);
