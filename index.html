@@ -202,7 +202,7 @@ async function buildZip(physical, central, onProgress) {
 <script>
 'use strict';
 // Hangar · Etapa 0 · Diagnóstico de compatibilidade (iOS/Safari). Usa o núcleo ZIP (core-zip.js) já carregado.
-const BUILD = '0.1.0 · 2026-11-28 16:27';
+const BUILD = '0.1.0 · 2026-11-28 16:57';
 const WORKER_SRC = "// Worker de teste do OPFS com createSyncAccessHandle (escrita em fluxo, baixo uso de mem\u00f3ria).\nself.onmessage = async e => {\n  const { op, mb, name } = e.data;\n  try {\n    const root = await navigator.storage.getDirectory();\n    if (op === 'remove') { try { await root.removeEntry(name); } catch (_) {} self.postMessage({ done: true }); return; }\n    const fh = await root.getFileHandle(name, { create: true });\n    if (!fh.createSyncAccessHandle) throw new Error('createSyncAccessHandle n\u00e3o existe neste navegador');\n    const ah = await fh.createSyncAccessHandle();\n    ah.truncate(0);\n    const block = new Uint8Array(4 * 1048576); let x = 2463534242;\n    for (let i = 0; i < block.length; i += 4) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; block[i] = x & 255; block[i + 1] = (x >>> 8) & 255; block[i + 2] = (x >>> 16) & 255; block[i + 3] = (x >>> 24) & 255; }\n    const dv = new DataView(block.buffer), n = Math.ceil(mb / 4), t0 = performance.now(); let at = 0;\n    for (let i = 0; i < n; i++) {\n      dv.setUint32(0, i, true);\n      const w = ah.write(block, { at });\n      if (w !== block.length) throw new Error('escrita parcial: ' + w + ' de ' + block.length + ' bytes (prov\u00e1vel falta de espa\u00e7o)');\n      at += w; if (i % 8 === 7) self.postMessage({ progress: (i + 1) / n });\n    }\n    ah.flush(); const size = ah.getSize(); ah.close();\n    self.postMessage({ done: true, ms: performance.now() - t0, size, blocks: n });\n  } catch (err) { self.postMessage({ error: (err && err.name ? err.name + ': ' : '') + (err && err.message ? err.message : String(err)) }); }\n};\n";
 const MB = 1048576;
 const $ = (s, r = document) => r.querySelector(s);
@@ -247,6 +247,7 @@ makeCard('mem', '8 · Memória: gerar arquivo grande', 'Monta um arquivo de N MB
 makeCard('tme', '9 · Abrir um .tme de verdade', 'Escolha um .tme grande. Mede abertura do diretório, leitura direta do disco e verificação de CRC.');
 makeCard('folder', '10 · Escolher pasta', 'Verifica se o iPhone entrega uma pasta inteira com os caminhos.');
 makeCard('share', '11 · Compartilhar e baixar arquivos', 'Testa a folha de compartilhamento (Salvar em Arquivos) com um .tme pequeno.');
+makeCard('exp', '13 · Exportar arquivo grande do disco (sem usar memória)', 'Grava N MB no OPFS e compartilha/baixa o arquivo que está em disco. É o caminho para .tme acima de 250 MB.');
 makeCard('gest', '12 · Gestos (pressionar e segurar, arrastar)', 'Teste na área abaixo. Tente também começar o arraste bem na borda da tela.');
 
 // ---------- 1 ambiente ----------
@@ -450,6 +451,26 @@ async function verifyStamps(file, n) {
     }),
     btn('Baixar teste_hangar.tme', async () => { L.length = 0; const f = await mkSmall('application/octet-stream'); download(f, f.name); L.push('Download iniciado. Veja se apareceu em Arquivos > Downloads e se o nome terminou em .tme (e não .zip).'); out('info'); })
   );
+}
+
+// ---------- 13 exportar do OPFS ----------
+{
+  const s = sel([250, 500, 800, 1024], 500), c = CARDS.exp, out = el('div', { class: 'acts' }); let file = null, root = null;
+  c.acts.append(s, btn('Gerar no disco', async () => {
+    const mb = +s.value, name = 'export-teste.tme'; out.replaceChildren(); file = null; setRes('exp', 'run', 'Gravando ' + mb + ' MB no disco…'); progress('exp', 0); mark('exp', mb + ' MB');
+    try {
+      root = await navigator.storage.getDirectory(); try { await root.removeEntry(name); } catch (_) {}
+      const wk = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })));
+      const r = await new Promise((res, rej) => { wk.onmessage = e => { if (e.data.progress != null) progress('exp', e.data.progress); else if (e.data.error) rej(new Error(e.data.error)); else res(e.data); }; wk.onerror = e => rej(new Error(e.message || 'erro')); wk.postMessage({ op: 'write', mb, name }); });
+      wk.terminate(); const f = await (await root.getFileHandle(name)).getFile();
+      file = new File([f], 'export-teste_' + mb + 'MB.tme', { type: 'application/octet-stream' });
+      setRes('exp', 'ok', 'Arquivo em disco: ' + fmtB(f.size) + ' (gravado em ' + sec(r.ms) + ').\nAgora toque em Compartilhar e em Baixar. Se a aba recarregar, o iOS tentou carregar o arquivo na memória.');
+      out.append(btn('Compartilhar', async () => { try { if (navigator.canShare && !navigator.canShare({ files: [file] })) throw new Error('canShare recusou'); await navigator.share({ files: [file], title: file.name }); setRes('exp', 'ok', RES.exp.detail + '\nCompartilhar ' + fmtB(file.size) + ': aceito.'); } catch (e) { setRes('exp', e.name === 'AbortError' ? 'ok' : 'warn', RES.exp.detail + '\nCompartilhar: ' + errStr(e)); } }),
+        btn('Baixar', () => { download(file, file.name); setRes('exp', 'ok', RES.exp.detail + '\nDownload iniciado.'); }),
+        btn('Apagar teste', async () => { try { await root.removeEntry(name); out.replaceChildren(); file = null; setRes('exp', 'info', 'Arquivo de teste apagado.'); } catch (e) { setRes('exp', 'warn', errStr(e)); } }));
+    } catch (e) { setRes('exp', 'fail', 'Falhou com ' + mb + ' MB: ' + errStr(e)); }
+    finally { unmark(); progress('exp', null); }
+  }, 'primary'), out);
 }
 // ---------- 12 gestos ----------
 {
