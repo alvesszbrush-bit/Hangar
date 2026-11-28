@@ -1,6 +1,6 @@
 // Service worker do Alv Files. Rede primeiro (para atualizações chegarem), cache como reserva offline.
-const CACHE = 'hangar-alvfiles-1.2.0';
-const SHELL = ['./', './index.html', './diag.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png',
+const CACHE = 'hangar-alvfiles-1.3.0';
+const SHELL = ['./', './index.html', './diag.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './bg.jpg',
   './ui/app.css', './ui/app.js', './ui/panel.js', './ui/util.js', './ui/dialogs.js', './ui/viewers.js', './ui/home.js',
   './core/zip.js', './core/zipwrite.js', './core/text.js', './core/dds.js',
   './vfs/archive.js', './vfs/opfs.js', './vfs/opfs-worker.js', './vfs/session.js', './vfs/ops.js'];

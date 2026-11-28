@@ -11,7 +11,7 @@ import { transfer, removeAll, renameItem, uniqueName, validName, join, dirName }
 import { writeZip } from '../core/zipwrite.js';
 import { validateTmc, decodeText } from '../core/text.js';
 
-export const BUILD = '1.2.0';
+export const BUILD = '1.3.0';
 const LOGO = '<svg viewBox="0 0 512 512"><path d="M150 388 L236 124 H292 L378 388 H318 L300 330 H228 L210 388 Z M244 280 H284 L264 214 Z" fill="currentColor"/><rect x="150" y="408" width="228" height="18" rx="9" fill="#e10600"/></svg>';
 const SHARE_LIMIT = 800 * MB;   // medido no iPhone: acima disso a folha de Compartilhar trava
 const opfs = opfsProvider();
@@ -445,11 +445,11 @@ Object.assign(app, { home, toast, busy, blobOf, saveCopyToApp, openItem, showInf
 const A = new Panel(app, 'a'), B = new Panel(app, 'b');
 let active = A, layout = LS.get('hangar.layout', 'single');
 const panes = el('div', { class: 'panes' }, A.root, B.root);
-const layoutBtn = el('button', { class: 'dbtn', type: 'button', onclick: () => { setLayout(layout === 'dual' ? 'single' : 'dual'); showView('files'); } });
+const layoutBtn = el('button', { class: 'tbtn', type: 'button', onclick: () => { setLayout(layout === 'dual' ? 'single' : 'dual'); showView('files'); } });
 function setLayout(l) {
   layout = l; LS.set('hangar.layout', l); panes.classList.toggle('dual', l === 'dual'); B.root.hidden = l !== 'dual';
   if (l !== 'dual') active = A;
-  layoutBtn.innerHTML = l === 'dual' ? ICON.single : ICON.dual;
+  layoutBtn.innerHTML = (l === 'dual' ? ICON.single : ICON.dual) + '<span>' + (l === 'dual' ? 'Um painel' : 'Dois painéis') + '</span>';
   layoutBtn.setAttribute('aria-label', l === 'dual' ? 'Um painel' : 'Dois painéis'); layoutBtn.title = l === 'dual' ? 'Um painel' : 'Dois painéis';
   layoutBtn.setAttribute('aria-pressed', l === 'dual');
   paintActive();
@@ -533,23 +533,7 @@ const homeView = createHome({
 let homeT = null;
 function refreshHome() { clearTimeout(homeT); homeT = setTimeout(() => { homeView.refresh().catch(() => {}); updateDock(); }, 60); }
 
-// ---------- barra inferior ----------
-const usageFill = el('span', { class: 'ufill' }), usageTxt = el('span', { class: 'utxt' });
-const dbtn = (label, icon, fn) => el('button', { class: 'dbtn', type: 'button', 'aria-label': label, title: label, html: icon, onclick: fn });
-const dock = el('div', { class: 'dock glass' },
-  el('div', { class: 'dock-id' }, el('span', { class: 'dock-logo', html: LOGO }), el('span', { class: 'dock-txt' }, el('b', {}, 'Alv Files'), el('small', {}, 'v' + BUILD.split(' ')[0]))),
-  el('div', { class: 'dock-ctl' },
-    layoutBtn,
-    dbtn('Importar arquivos para o app', ICON.download, async () => { showView('files'); if (!active.prov.writable) await active.go([{ prov: home, path: '' }, { prov: opfs, path: '' }]); importUI(active); }),
-    el('label', { class: 'dplay', for: 'pick', title: 'Abrir .tme', 'aria-label': 'Abrir .tme', html: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>' }),
-    dbtn('Exportar backup do app', ICON.shield, () => backupUI()),
-    dbtn('Atualizar', ICON.refresh, () => refreshAll())),
-  el('div', { class: 'dock-use', title: 'Uso do armazenamento do app' }, el('span', { class: 'mini', html: ICON.drive }), el('span', { class: 'ubar' }, usageFill), usageTxt));
-async function updateDock() {
-  let q = 0; try { const e = await navigator.storage.estimate(); q = e.quota || 0; usage = e.usage || 0; } catch (_) {}
-  usageFill.style.width = (q ? Math.max(usage ? 3 : 0, Math.min(100, usage / q * 100)) : 0) + '%';
-  usageTxt.textContent = fmtB(usage || 0);
-}
+async function updateDock() {}
 
 // ---------- navegação (abas) ----------
 const TABS = [['home', 'Início'], ['files', 'Arquivos'], ['session', 'Abertos']];
@@ -565,24 +549,23 @@ function showView(v, tab) {
   if (v === 'home') refreshHome();
   LS.set('hangar.view', v);
 }
-const filesView = el('section', { class: 'view files', hidden: true }, panes);
-const frame = el('main', { class: 'frame' }, homeView.el, filesView, dock);
+const filesView = el('section', { class: 'view files', hidden: true },
+  el('div', { class: 'ftoolbar' }, el('label', { class: 'tbtn primary', for: 'pick', html: ICON.open + '<span>Abrir .tme</span>' }), layoutBtn), panes);
+const frame = el('main', { class: 'frame' }, homeView.el, filesView);
 const nav = el('nav', { class: 'nav glass', 'aria-label': 'Principal' },
   el('button', { class: 'brand', type: 'button', onclick: () => onTab('home'), 'aria-label': 'Alv Files, início' }, el('span', { class: 'brand-mark', html: LOGO }), el('span', { class: 'brand-name' }, 'Alv Files')),
   el('div', { class: 'tabs' }, tabBtns));
 
-// ---------- créditos ----------
-const copyDiscord = async () => { try { await navigator.clipboard.writeText('matthsz1'); toast('Discord @matthsz1 copiado.'); } catch (_) { toast('Discord: @matthsz1'); } };
+// ---------- créditos (só texto, como no WQ Files) ----------
+const copyDiscord = async e => { e.preventDefault(); try { await navigator.clipboard.writeText('matthsz1'); toast('Usuário do Discord @matthsz1 copiado. Cole na busca de amigos do Discord.'); } catch (_) { toast('Discord: @matthsz1'); } };
+const TT = '<svg viewBox="0 0 24 24"><path d="M14 3c.4 2.3 1.9 3.9 4.5 4.1v3a7.5 7.5 0 0 1-4.4-1.4v6.1a5.6 5.6 0 1 1-5.6-5.6c.3 0 .6 0 .9.1v3.1a2.6 2.6 0 1 0 1.7 2.4V3z" fill="currentColor"/></svg>';
+const DC = '<svg viewBox="0 0 24 24"><path d="M19.3 5.3A16 16 0 0 0 15.4 4l-.5 1a14.6 14.6 0 0 0-5.8 0L8.6 4a16 16 0 0 0-3.9 1.3C2.2 9 1.6 12.6 1.9 16.2a16 16 0 0 0 4.8 2.4l1-1.6c-.6-.2-1.1-.5-1.6-.8l.4-.3a11.4 11.4 0 0 0 11 0l.4.3c-.5.3-1 .6-1.6.8l1 1.6a16 16 0 0 0 4.8-2.4c.4-4.2-.7-7.8-2.8-10.9zM8.7 14c-.9 0-1.7-.9-1.7-2s.7-2 1.7-2 1.7.9 1.7 2-.8 2-1.7 2zm6.6 0c-.9 0-1.7-.9-1.7-2s.7-2 1.7-2 1.7.9 1.7 2-.8 2-1.7 2z" fill="currentColor"/></svg>';
 const credits = el('footer', { class: 'credits' },
-  el('div', { class: 'socials' },
-    el('a', { class: 'social glass', href: 'https://www.tiktok.com/@alvesszfs', target: '_blank', rel: 'noopener' },
-      el('span', { class: 'avatar', html: '<svg viewBox="0 0 24 24"><path d="M14 3c.4 2.3 1.9 3.9 4.5 4.1v3a7.5 7.5 0 0 1-4.4-1.4v6.1a5.6 5.6 0 1 1-5.6-5.6c.3 0 .6 0 .9.1v3.1a2.6 2.6 0 1 0 1.7 2.4V3z" fill="currentColor"/></svg>' }),
-      el('span', { class: 'stxt' }, el('b', {}, '@alvesszfs'), el('small', {}, 'Siga no TikTok'))),
-    el('button', { class: 'social glass', type: 'button', onclick: copyDiscord },
-      el('span', { class: 'avatar', html: '<svg viewBox="0 0 24 24"><path d="M19.3 5.3A16 16 0 0 0 15.4 4l-.5 1a14.6 14.6 0 0 0-5.8 0L8.6 4a16 16 0 0 0-3.9 1.3C2.2 9 1.6 12.6 1.9 16.2a16 16 0 0 0 4.8 2.4l1-1.6c-.6-.2-1.1-.5-1.6-.8l.4-.3a11.4 11.4 0 0 0 11 0l.4.3c-.5.3-1 .6-1.6.8l1 1.6a16 16 0 0 0 4.8-2.4c.4-4.2-.7-7.8-2.8-10.9zM8.7 14c-.9 0-1.7-.9-1.7-2s.7-2 1.7-2 1.7.9 1.7 2-.8 2-1.7 2zm6.6 0c-.9 0-1.7-.9-1.7-2s.7-2 1.7-2 1.7.9 1.7 2-.8 2-1.7 2z" fill="currentColor"/></svg>' }),
-      el('span', { class: 'stxt' }, el('b', {}, '@matthsz1'), el('small', {}, 'Discord · toque para copiar')))),
   el('p', { class: 'ver' }, 'Alv Files ' + BUILD),
-  el('p', { class: 'made' }, 'Projeto desenvolvido por ', el('b', {}, '@alvesszfs')));
+  el('div', { class: 'clinks' },
+    el('a', { class: 'clink', href: 'https://www.tiktok.com/@alvesszfs', target: '_blank', rel: 'noopener', html: TT + '<span>@alvesszfs</span>' }),
+    el('a', { class: 'clink', href: 'discord://', onclick: copyDiscord, html: DC + '<span>@matthsz1</span>' })),
+  el('p', { class: 'made' }, 'Projeto desenvolvido por @alvesszfs'));
 
 // ---------- montagem ----------
 document.body.append(el('div', { class: 'bgfx', 'aria-hidden': 'true' }), el('div', { class: 'shell' }, nav, frame, credits), input, importInput, busyBox, toastBox);

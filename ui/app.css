@@ -321,3 +321,29 @@ body{background:transparent}
 .bgfx{z-index:0} .shell{position:relative;z-index:1}
 .ibtn,.mico,.sr-ico{color:#fff} .ibtn.sortb span{color:rgba(255,255,255,.75)}
 .link,.cfoot .red{color:#ffb3ab}
+
+/* ---------- v1.3 · fundo azul e créditos em texto ---------- */
+html{background:#1b3f7a}
+.bgfx{background:#1b3f7a url(../bg.jpg) center/cover no-repeat}
+.bgfx::after{content:"";opacity:1;background:linear-gradient(180deg,rgba(5,15,35,.10),rgba(5,15,35,.28))}
+.glass,.nav,.card,.pane,.social,.hero{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05)),rgba(8,22,50,.30);border:1px solid rgba(255,255,255,.24);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 18px 50px rgba(5,20,50,.30)}
+.frame{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.22);box-shadow:0 30px 80px rgba(5,20,50,.30),inset 0 1px 0 rgba(255,255,255,.18)}
+.search-res,.sheet,.toast{background:rgba(14,32,68,.72);border-color:rgba(255,255,255,.22)}
+.full{background:rgba(9,22,48,.93)}
+.hero-desc,.meta,.cempty,.sub,.ttxt small,.sr-txt small,.status,.pfoot{color:rgba(235,243,255,.78)}
+.muted,.dock-txt small{color:rgba(235,243,255,.7)}
+.link,.cfoot .red{color:#d8ecff}
+.tag,.pane.active .tag{color:#fff}
+.ftoolbar{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin:0 0 10px}
+.ftoolbar .tbtn{min-height:42px}
+.frame.is-files{height:calc(100dvh - var(--sat) - var(--sab) - 96px)}
+.credits{gap:8px;padding:18px 0 8px}
+.credits .ver{margin:0;color:rgba(235,243,255,.62);font:13px ui-monospace,Menlo,monospace;letter-spacing:.05em}
+.clinks{display:flex;gap:28px;justify-content:center;flex-wrap:wrap}
+.clink{display:inline-flex;align-items:center;gap:8px;color:rgba(240,246,255,.85);text-decoration:none;font:17px -apple-system,sans-serif;min-height:40px}
+.clink svg{width:22px;height:22px}
+.clink:active{opacity:.6}
+.credits .made{margin:2px 0 0;color:rgba(235,243,255,.6);font-size:14px}
+.tab{color:rgba(255,255,255,.88);text-shadow:0 1px 6px rgba(5,20,50,.35)}
+.glass,.nav,.card,.pane,.social,.hero{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05)),rgba(8,22,50,.36)}
