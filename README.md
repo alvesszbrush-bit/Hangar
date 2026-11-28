@@ -1,20 +1,35 @@
 # Hangar
-Gerenciador de arquivos para mods do Aerofly FS (.tme) no iPhone/iPad, como app web instalável (PWA).
+Gerenciador de arquivos para mods do Aerofly FS (.tme) no iPhone/iPad, como app web instalável (PWA), no estilo do MT Manager.
 
 Publicado pelo GitHub Pages (branch `main`, pasta raiz). Sem etapa de build: os arquivos do repositório são o app.
 
+## Como usar (resumo)
+- **Abrir .tme**: abre o arquivo como pasta, sem copiar (fica em "Abertos nesta sessão").
+- **Pressionar e segurar** um item: menu com abrir, editar, copiar, mover, renomear, extrair, compactar, exportar, propriedades, excluir.
+- **⋯ no topo do painel**: selecionar, nova pasta, novo arquivo de texto, importar arquivos aqui, salvar/descartar alterações do .tme, verificar CRC, exportar pasta.
+- **Dois painéis**: copiar/mover vai direto para o outro painel. Com um painel, Copiar/Mover usa a barra "Colar aqui".
+- **Editar um .tme**: tudo o que muda dentro dele fica pendente (barra amarela). "Salvar .tme" grava um arquivo novo (ex.: `x_editado.tme`) no armazenamento do app e confere o CRC-32 de todas as entradas. O original nunca é alterado.
+- **Exportar**: Baixar (Arquivos › Downloads, funciona com 1 GB) ou Compartilhar → Salvar em Arquivos (até ~800 MB; acima disso o iPhone trava e o app só oferece Baixar).
+- **Backup**: Início › ⋯ › Exportar backup do app.
+
 ## Estrutura
-- `index.html` + `ui/`: interface (painéis, navegação, propriedades).
-- `core/zip.js`: leitor/escritor ZIP e CRC-32 (validado com .tme real).
-- `vfs/`: provedores de arquivos: armazenamento do app (OPFS), abertos nesta sessão (por referência) e conteúdo de um .tme.
+- `index.html` + `ui/`: interface (painéis, menus, diálogos, editor, visualizadores).
+- `core/zip.js`: leitor ZIP e CRC-32 (validado com .tme real). `core/zipwrite.js`: gravador ZIP em fluxo (copia entradas intactas sem recomprimir).
+- `core/text.js`: texto com codificação/quebras de linha preservadas e validação de .tmc/.tmd. `core/dds.js`: DDS (DXT1/3/5 e sem compressão).
+- `vfs/`: armazenamento do app (OPFS, gravação em worker), abertos nesta sessão, conteúdo de .tme com alterações pendentes, e operações (copiar/mover/excluir).
 - `diag.html`: diagnóstico da Etapa 0.
-- `tests/`: teste automático da lógica (`node tests/archive.test.mjs`).
+- `tests/`: `node tests/archive.test.mjs`, `node tests/write.test.mjs`, `node tests/text-dds.test.mjs`.
 
 ## Etapas
-- [x] 0 · Diagnóstico. Resultado no iPhone: OPFS em worker ok; exportar do disco ok até 1 GB por **Baixar**; **Compartilhar** trava acima de ~800 MB (o app vai avisar e oferecer Baixar).
+- [x] 0 · Diagnóstico. No iPhone: OPFS em worker ok; Baixar ok até 1 GB; Compartilhar trava acima de ~800 MB.
 - [x] 1 · Interface: painel simples e duplo, navegação, responsividade, abrir .tme como pasta.
-- [ ] 2 · Seleção, menu de pressionar e segurar, renomear, copiar, mover, excluir, criar pasta, propriedades, favoritos.
-- [ ] 3 · Importar, persistir, exportar e compartilhar.
-- [ ] 4 · Archive Viewer com alterações pendentes e salvar como novo .tme.
-- [ ] 5 · Editor de texto.
-- [ ] 6 · Imagens, ZIP, hex e ferramentas do Aerofly.
+- [x] 2 · Seleção, menu de pressionar e segurar, renomear, copiar, mover, excluir, criar pasta, propriedades, favoritos.
+- [x] 3 · Importar, persistir, exportar e compartilhar, backup.
+- [x] 4 · Editar .tme com alterações pendentes e salvar como novo .tme (com conferência de CRC).
+- [x] 5 · Editor de texto (busca, substituir, validação .tmc/.tmd, preserva codificação e CRLF).
+- [x] 6 · Imagens (PNG/JPG/WebP/DDS), hex, compactar/extrair ZIP, ferramentas do Aerofly.
+
+## Limitações conhecidas
+- `.ttx` do Aerofly: só é exibido se tiver um DDS/PNG/JPEG embutido; outros formatos aparecem em hex até haver uma amostra para testar.
+- Sem ZIP64: pacotes acima de 4 GB não são gravados.
+- Alterações pendentes de um .tme ficam só na memória: salve antes de fechar o app.
