@@ -13,7 +13,7 @@ import { transfer, removeAll, renameItem, uniqueName, validName, join, dirName }
 import { writeZip } from '../core/zipwrite.js';
 import { validateTmc, decodeText } from '../core/text.js';
 
-export const BUILD = '1.5.0';
+export const BUILD = '1.6.0';
 const LOGO = '<svg viewBox="0 0 512 512"><path d="M150 388 L236 124 H292 L378 388 H318 L300 330 H228 L210 388 Z M244 280 H284 L264 214 Z" fill="currentColor"/><rect x="150" y="408" width="228" height="18" rx="9" fill="#e10600"/></svg>';
 const SHARE_LIMIT = 800 * MB;   // medido no iPhone: acima disso a folha de Compartilhar trava
 const opfs = opfsProvider();
@@ -169,12 +169,14 @@ async function homeMenu() {
   const v = await menu('Alv Files', [
     { label: 'Idioma', value: 'lang', icon: ICON.text, hint: (LANGS.find(l => l[0] === LANG) || LANGS[0])[1] },
     { label: 'Tema', value: 'theme', icon: ICON.eye, hint: (THEMES.find(t => t[0] === getTheme()) || THEMES[0])[1] },
+    { label: 'Apoiar no Patreon', value: 'support', icon: HEART },
     '-',
     opfsSupported() ? { label: 'Exportar backup do app (.zip)', value: 'backup', icon: ICON.shield, hint: 'Tudo o que está no armazenamento do app, num .zip' } : null,
     { label: 'Pedir armazenamento persistente', value: 'persist', icon: ICON.shield, hint: 'Reduz o risco de o Safari apagar seus arquivos' },
     { label: 'Página de diagnóstico', value: 'diag', icon: ICON.info },
     { label: 'Sobre o Alv Files', value: 'info', icon: ICON.info },
   ]);
+  if (v === 'support') return supportCard(true);
   if (v === 'lang') { const l = await menu('Idioma', LANGS.map(([id, name]) => ({ label: name + (id === LANG ? '  ✓' : ''), value: id }))); if (l && l !== LANG) setLang(l); return; }
   if (v === 'theme') { const t = await menu('Tema', THEMES.map(([id, name]) => ({ label: name + (id === getTheme() ? '  ✓' : ''), value: id }))); if (t) setTheme(t); return; }
   if (v === 'backup') backupUI(); else if (v === 'persist') { await persistUI(); refreshHome(); } else if (v === 'diag') location.href = 'diag.html';
@@ -600,6 +602,20 @@ const nav = el('nav', { class: 'nav glass', 'aria-label': 'Principal' },
   el('div', { class: 'tabs' }, tabBtns));
 
 // ---------- créditos (só texto, como no WQ Files) ----------
+const PATREON = 'https://www.patreon.com/Alvessz?utm_campaign=creatorshare_creator';
+const HEART = '<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.6 8 3.5 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.5 0 5.4 3.5 4.3 6.6-1.8 4.8-9.3 9.4-9.3 9.4z" fill="currentColor"/></svg>';
+async function supportCard(fromMenu) {
+  let close;
+  const p = sheet({ title: '', actions: [], dismiss: null, body: [el('div', { class: 'support' },
+    el('div', { class: 'support-ico', html: HEART }),
+    el('h2', {}, 'Gostou do Alv Files?'),
+    el('p', {}, 'O app é gratuito e feito com carinho. Se ele te ajudou, considere apoiar no Patreon para eu continuar melhorando.'),
+    el('a', { class: 'btn primary', href: PATREON, target: '_blank', rel: 'noopener', onclick: () => { LS.set('hangar.support', 'supported'); setTimeout(() => close && close(), 300); }, html: HEART + '<span>Apoiar no Patreon</span>' }),
+    el('button', { class: 'later', type: 'button', onclick: () => close() }, 'Agora não'),
+    fromMenu ? null : el('button', { class: 'never', type: 'button', onclick: () => { LS.set('hangar.support', 'never'); close(); } }, 'Não mostrar mais'))] });
+  close = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  return p;
+}
 const copyDiscord = async e => { e.preventDefault(); try { await navigator.clipboard.writeText('matthsz1'); toast('Usuário do Discord @matthsz1 copiado. Cole na busca de amigos do Discord.'); } catch (_) { toast('Discord: @matthsz1'); } };
 const TT = '<svg viewBox="0 0 24 24"><path d="M14 3c.4 2.3 1.9 3.9 4.5 4.1v3a7.5 7.5 0 0 1-4.4-1.4v6.1a5.6 5.6 0 1 1-5.6-5.6c.3 0 .6 0 .9.1v3.1a2.6 2.6 0 1 0 1.7 2.4V3z" fill="currentColor"/></svg>';
 const DC = '<svg viewBox="0 0 24 24"><path d="M19.3 5.3A16 16 0 0 0 15.4 4l-.5 1a14.6 14.6 0 0 0-5.8 0L8.6 4a16 16 0 0 0-3.9 1.3C2.2 9 1.6 12.6 1.9 16.2a16 16 0 0 0 4.8 2.4l1-1.6c-.6-.2-1.1-.5-1.6-.8l.4-.3a11.4 11.4 0 0 0 11 0l.4.3c-.5.3-1 .6-1.6.8l1 1.6a16 16 0 0 0 4.8-2.4c.4-4.2-.7-7.8-2.8-10.9zM8.7 14c-.9 0-1.7-.9-1.7-2s.7-2 1.7-2 1.7.9 1.7 2-.8 2-1.7 2zm6.6 0c-.9 0-1.7-.9-1.7-2s.7-2 1.7-2 1.7.9 1.7 2-.8 2-1.7 2z" fill="currentColor"/></svg>';
@@ -608,7 +624,8 @@ const credits = el('footer', { class: 'credits' },
   el('div', { class: 'clinks' },
     el('a', { class: 'clink', href: 'https://www.tiktok.com/@alvesszfs', target: '_blank', rel: 'noopener', html: TT + '<span>@alvesszfs</span>' }),
     el('a', { class: 'clink', href: 'discord://', onclick: copyDiscord, html: DC + '<span>@matthsz1</span>' })),
-  el('p', { class: 'made' }, 'Projeto desenvolvido por @alvesszfs'));
+  el('p', { class: 'made' }, 'Projeto desenvolvido por @alvesszfs'),
+  el('a', { class: 'clink', href: PATREON, target: '_blank', rel: 'noopener', html: HEART + '<span>Apoiar no Patreon</span>' }));
 
 // ---------- montagem ----------
 applyTheme(); startI18n();
@@ -627,6 +644,14 @@ showView(LS.get('hangar.view', 'home') === 'files' ? 'files' : 'home');
     else await p.refresh();
   }
   refreshHome();
+  // tela de abertura: fica pelo menos 1,6 s para a logo aparecer, depois some suavemente
+  const sp = document.getElementById('splash');
+  if (sp) {
+    await new Promise(r => setTimeout(r, Math.max(0, 1600 - performance.now())));
+    sp.classList.add('out'); setTimeout(() => sp.remove(), 700);
+    await new Promise(r => setTimeout(r, 650));
+  }
+  if (!LS.get('hangar.support', null)) supportCard(false);   // some depois de "Não mostrar mais" ou de tocar em Apoiar
 })();
 window.addEventListener('beforeunload', e => { if ([...archives.values()].some(a => a.dirty)) { e.preventDefault(); e.returnValue = ''; } });
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('./sw.js').catch(() => {});

@@ -201,6 +201,10 @@ const T = [
   ['Arquivo pequeno demais para ser um ZIP/.tme.', 'File too small to be a ZIP/.tme.', 'Archivo demasiado pequeño para ser un ZIP/.tme.'],
   ['O pacote passaria de 4 GB, e o Alv Files ainda não grava ZIP64.', 'The package would exceed 4 GB, and Alv Files can’t write ZIP64 yet.', 'El paquete superaría 4 GB, y Alv Files aún no graba ZIP64.'],
   ['Já existe um arquivo com esse nome.', 'A file with that name already exists.', 'Ya existe un archivo con ese nombre.'], ['Já existe uma pasta com esse nome:', 'A folder with that name already exists:', 'Ya existe una carpeta con ese nombre:'],
+  ['Gostou do Alv Files?', 'Enjoying Alv Files?', '¿Te gusta Alv Files?'],
+  ['O app é gratuito e feito com carinho. Se ele te ajudou, considere apoiar no Patreon para eu continuar melhorando.', 'The app is free and made with care. If it helped you, consider supporting it on Patreon so I can keep improving it.', 'La app es gratuita y hecha con cariño. Si te ayudó, considera apoyarla en Patreon para que pueda seguir mejorándola.'],
+  ['Apoiar no Patreon', 'Support on Patreon', 'Apoyar en Patreon'], ['Agora não', 'Not now', 'Ahora no'], ['Não mostrar mais', 'Don’t show again', 'No mostrar más'],
+  ['Carregando Alv Files', 'Loading Alv Files', 'Cargando Alv Files'],
   ['Pasta inexistente.', 'Folder doesn’t exist.', 'La carpeta no existe.'], ['Não é uma pasta:', 'Not a folder:', 'No es una carpeta:'],
 ];
 // contagens: "3 itens", "1 arquivo"…
