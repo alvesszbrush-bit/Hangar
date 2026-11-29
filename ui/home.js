@@ -54,9 +54,9 @@ export function createHome(ctx) {
     const s = await ctx.stats();
     // armazenamento
     const pct = s.quota ? Math.min(1, s.usage / s.quota) : 0, shown = s.usage ? Math.max(pct, 0.02) : 0;
-    ring.innerHTML = '<svg viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="' + RING_R + '" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/>' +
-      '<circle cx="70" cy="70" r="' + RING_R + '" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (shown * RING_C).toFixed(1) + ' ' + RING_C.toFixed(1) + '" transform="rotate(-90 70 70)"/>' +
-      '<text x="70" y="78" text-anchor="middle" fill="#fff" font-size="22" font-weight="800" font-family="-apple-system,sans-serif">' + (pct * 100 < 1 && s.usage ? '<1' : Math.round(pct * 100)) + '%</text></svg>';
+    ring.innerHTML = '<svg viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="' + RING_R + '" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="10"/>' +
+      '<circle cx="70" cy="70" r="' + RING_R + '" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (shown * RING_C).toFixed(1) + ' ' + RING_C.toFixed(1) + '" transform="rotate(-90 70 70)"/>' +
+      '<text x="70" y="78" text-anchor="middle" fill="currentColor" font-size="22" font-weight="800" font-family="-apple-system,sans-serif">' + (pct * 100 < 1 && s.usage ? '<1' : Math.round(pct * 100)) + '%</text></svg>';
     stoBig.textContent = fmtB(s.usage || 0);
     stoSub.textContent = s.quota ? 'em uso de ' + fmtB(s.quota) : 'em uso';
     stoMeta.textContent = s.supported ? (s.persisted ? 'Persistente · o Safari não apaga sozinho' : 'Toque em ⋯ para pedir armazenamento persistente') : 'Indisponível neste navegador';

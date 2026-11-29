@@ -1,4 +1,5 @@
 // Utilitários de interface.
+import { LANG, LOCALE } from './i18n.js';
 export const MB = 1048576;
 export const $ = (s, r = document) => r.querySelector(s);
 export function el(tag, attrs = {}, ...kids) {
@@ -12,16 +13,17 @@ export function el(tag, attrs = {}, ...kids) {
   for (const c of kids.flat()) if (c != null && c !== false) n.append(c.nodeType ? c : document.createTextNode(c));
   return n;
 }
-export const fmtB = n => n == null ? '' : n < 1024 ? n + ' B' : n < MB ? (n / 1024).toFixed(1).replace('.', ',') + ' KB' : n < 1024 * MB ? (n / MB).toFixed(1).replace('.', ',') + ' MB' : (n / 1024 / MB).toFixed(2).replace('.', ',') + ' GB';
-const dtf = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+const dec = s => LANG === 'en' ? s : s.replace('.', ',');
+export const fmtB = n => n == null ? '' : n < 1024 ? n + ' B' : n < MB ? dec((n / 1024).toFixed(1)) + ' KB' : n < 1024 * MB ? dec((n / MB).toFixed(1)) + ' MB' : dec((n / 1024 / MB).toFixed(2)) + ' GB';
+const dtf = new Intl.DateTimeFormat(LOCALE, { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 export const fmtD = d => (d instanceof Date && !isNaN(d)) ? dtf.format(d) : '';
-export const fmtVal = v => v instanceof Date ? fmtD(v) : typeof v === 'number' ? fmtB(v) + (v >= 1024 ? ' (' + v.toLocaleString('pt-BR') + ' bytes)' : '') : String(v);
+export const fmtVal = v => v instanceof Date ? fmtD(v) : typeof v === 'number' ? fmtB(v) + (v >= 1024 ? ' (' + v.toLocaleString(LOCALE) + ' bytes)' : '') : String(v);
 export const errStr = e => (e && e.message ? e.message : String(e));
 export const LS = {
   get(k, d = null) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (_) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} },
 };
-export const collator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
+export const collator = new Intl.Collator(LOCALE, { numeric: true, sensitivity: 'base' });
 export const ext = name => { const i = name.lastIndexOf('.'); return i > 0 ? name.slice(i + 1).toLowerCase() : ''; };
 export const isArchiveName = name => ['tme', 'zip'].includes(ext(name));
 export const TEXT_EXT = ['tmc', 'tmd', 'txt', 'cfg', 'ini', 'xml', 'json', 'tmm', 'tmb', 'csv', 'log', 'md', 'js', 'html', 'css', 'lua', 'tml'];

@@ -365,3 +365,42 @@ html{background:#1b3f7a}
 .divider::before{content:"";position:absolute}
 .hero-title{flex-direction:row;justify-content:flex-start;flex-wrap:nowrap}
 @media (max-width:430px){ .ftoolbar .tbtn:not(.primary) span{display:none} .ftoolbar .tbtn:not(.primary){min-width:44px;justify-content:center} }
+.ring{color:#fff}
+
+/* ---------- tema claro ---------- */
+html[data-theme=light]{color-scheme:light;background:#cfe6ff;--fg:#0d1b33;--muted:rgba(13,27,51,.68);--dim:rgba(13,27,51,.55);--edge:rgba(13,27,51,.12);--edge-2:rgba(13,27,51,.2)}
+html[data-theme=light] body{color:var(--fg)}
+html[data-theme=light] .bgfx::after{background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.30))}
+html[data-theme=light] :is(.glass,.nav,.card,.pane,.social,.hero){background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.52));border-color:rgba(255,255,255,.85);box-shadow:inset 0 1px 0 #fff,0 18px 50px rgba(20,60,120,.18)}
+html[data-theme=light] .frame{background:rgba(255,255,255,.28);border-color:rgba(255,255,255,.7);box-shadow:0 30px 80px rgba(20,60,120,.18),inset 0 1px 0 rgba(255,255,255,.8)}
+html[data-theme=light] :is(.cta,.dplay,.tbtn.primary,.btn.primary,.bbtn.primary,.round-btn,.tab.on,.chip-ico,.avatar,.thumb){background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.6));border-color:rgba(255,255,255,.95);color:var(--fg);box-shadow:inset 0 1px 0 #fff,0 8px 22px rgba(20,60,120,.16)}
+html[data-theme=light] :is(.btn,.bbtn,.tbtn,.search-in,.field){background:rgba(255,255,255,.6);border-color:rgba(13,27,51,.12);color:var(--fg)}
+html[data-theme=light] :is(.tab,.ibtn,.mico,.sr-ico,.sbtn,.clink,.hero-title,.hero-sub,.card h3,.rank-row,.rval,.tag,.pane.active .tag,.ring,.mitem,.sheet h2,.cfoot .big,.pill-ok,.brand-name,.tile,.sr-item,.issue,.crumb.here,.ftitle){color:var(--fg);text-shadow:none}
+html[data-theme=light] :is(.hero-desc,.meta,.cempty,.sub,.ttxt small,.sr-txt small,.status,.pfoot,.crumb,.props dt,.sbtn small,.selcount,.ver,.made,.estatus,.finfo,.hint,.mtxt small,.plabel,.pnum,.sep){color:var(--muted)}
+html[data-theme=light] :is(.link,.cfoot .red){color:#1d5fbf}
+html[data-theme=light] .pill-ok{background:rgba(255,255,255,.7);border-color:rgba(13,27,51,.1)}
+html[data-theme=light] :is(.brand-logo,.hero-logo){filter:brightness(0) opacity(.82)}
+html[data-theme=light] :is(.search-res,.sheet,.toast){background:rgba(255,255,255,.88);border-color:rgba(13,27,51,.1);color:var(--fg)}
+html[data-theme=light] .sheet-wrap{background:rgba(20,40,80,.22)}
+html[data-theme=light] .full{background:rgba(240,246,255,.96);color:var(--fg)}
+html[data-theme=light] :is(.editor,.hexv,.detail,.issues){background:rgba(255,255,255,.9);color:#10213d;border-color:rgba(13,27,51,.12)}
+html[data-theme=light] :is(.ico,.row.dir .ico){background:rgba(13,27,51,.07);color:var(--fg)}
+html[data-theme=light] .row.on{background:rgba(29,95,191,.12)} html[data-theme=light] .row.on .cbox{background:#1d5fbf;color:#fff}
+html[data-theme=light] .cbox{border-color:rgba(13,27,51,.3)}
+html[data-theme=light] :is(.row.press,.row:active,.mitem:active,.sr-item:active,.rank-row.first){background:rgba(13,27,51,.06)}
+html[data-theme=light] .rank-row{border-top-color:rgba(13,27,51,.06)}
+html[data-theme=light] .grip{background:rgba(13,27,51,.45)}
+html[data-theme=light] .msep{background:rgba(13,27,51,.1)}
+html[data-theme=light] :is(.phead,.pfoot,.selbar,.bar,.fhead){border-color:rgba(13,27,51,.1)}
+html[data-theme=light] .bar.pend{background:rgba(255,180,60,.22);color:#6b4300}
+html[data-theme=light] .bar.paste{background:rgba(29,95,191,.10);color:#0d3a7a}
+html[data-theme=light] .row.changed .nm{color:#8a5600}
+html[data-theme=light] .detail.good,html[data-theme=light] .ihead.good{color:#0b7a4b} html[data-theme=light] .detail.bad,html[data-theme=light] .ihead.bad,html[data-theme=light] .issue.bad{color:#b3261e}
+html[data-theme=light] .btn.danger{background:rgba(220,40,30,.12);border-color:rgba(220,40,30,.4);color:#b3261e}
+html[data-theme=light] .mitem.danger,html[data-theme=light] .mitem.danger .mico,html[data-theme=light] .sbtn.danger{color:#c62828}
+html[data-theme=light] .spin{border-color:rgba(13,27,51,.15);border-top-color:var(--fg)}
+html[data-theme=light] .busy{background:rgba(220,235,255,.5)}
+html[data-theme=light] .badge{color:#8a5600;border-color:rgba(138,86,0,.35)}
+html[data-theme=light] .row.arc .ico{color:#8a5600;background:rgba(255,190,80,.22)}
+html[data-theme=light] .ibtn.sortb span{color:var(--muted)}
+html[data-theme=light] .dot{background:#d08a00}

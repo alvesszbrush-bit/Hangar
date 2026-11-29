@@ -4,6 +4,8 @@ import { Panel } from './panel.js';
 import { sheet, menu, confirm, alertBox, choose, prompt, progress } from './dialogs.js';
 import { openEditor, openImage, openHex } from './viewers.js';
 import { createHome } from './home.js';
+import { LANGS, LANG, setLang, startI18n } from './i18n.js';
+import { THEMES, getTheme, setTheme, applyTheme } from './theme.js';
 import { opfsProvider, opfsSupported, opfsSink, cleanTmp, TMP } from '../vfs/opfs.js';
 import { sessionProvider, addSessionFile, sessionCount, onSessionChange } from '../vfs/session.js';
 import { openArchive } from '../vfs/archive.js';
@@ -11,7 +13,7 @@ import { transfer, removeAll, renameItem, uniqueName, validName, join, dirName }
 import { writeZip } from '../core/zipwrite.js';
 import { validateTmc, decodeText } from '../core/text.js';
 
-export const BUILD = '1.4.0';
+export const BUILD = '1.5.0';
 const LOGO = '<svg viewBox="0 0 512 512"><path d="M150 388 L236 124 H292 L378 388 H318 L300 330 H228 L210 388 Z M244 280 H284 L264 214 Z" fill="currentColor"/><rect x="150" y="408" width="228" height="18" rx="9" fill="#e10600"/></svg>';
 const SHARE_LIMIT = 800 * MB;   // medido no iPhone: acima disso a folha de Compartilhar trava
 const opfs = opfsProvider();
@@ -165,11 +167,16 @@ async function itemMenu(panel, it) {
 }
 async function homeMenu() {
   const v = await menu('Alv Files', [
+    { label: 'Idioma', value: 'lang', icon: ICON.text, hint: (LANGS.find(l => l[0] === LANG) || LANGS[0])[1] },
+    { label: 'Tema', value: 'theme', icon: ICON.eye, hint: (THEMES.find(t => t[0] === getTheme()) || THEMES[0])[1] },
+    '-',
     opfsSupported() ? { label: 'Exportar backup do app (.zip)', value: 'backup', icon: ICON.shield, hint: 'Tudo o que está no armazenamento do app, num .zip' } : null,
     { label: 'Pedir armazenamento persistente', value: 'persist', icon: ICON.shield, hint: 'Reduz o risco de o Safari apagar seus arquivos' },
     { label: 'Página de diagnóstico', value: 'diag', icon: ICON.info },
     { label: 'Sobre o Alv Files', value: 'info', icon: ICON.info },
   ]);
+  if (v === 'lang') { const l = await menu('Idioma', LANGS.map(([id, name]) => ({ label: name + (id === LANG ? '  ✓' : ''), value: id }))); if (l && l !== LANG) setLang(l); return; }
+  if (v === 'theme') { const t = await menu('Tema', THEMES.map(([id, name]) => ({ label: name + (id === getTheme() ? '  ✓' : ''), value: id }))); if (t) setTheme(t); return; }
   if (v === 'backup') backupUI(); else if (v === 'persist') { await persistUI(); refreshHome(); } else if (v === 'diag') location.href = 'diag.html';
   else if (v === 'info') await sheet({ title: 'Alv Files', body: [el('dl', { class: 'props' }, (await home.info()).flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, fmtVal(v))])), el('p', { class: 'hint' }, 'Projeto desenvolvido por @alvesszfs · TikTok @alvesszfs · Discord @matthsz1')], actions: [{ label: 'Fechar', value: null, primary: true }] });
 }
@@ -604,6 +611,7 @@ const credits = el('footer', { class: 'credits' },
   el('p', { class: 'made' }, 'Projeto desenvolvido por @alvesszfs'));
 
 // ---------- montagem ----------
+applyTheme(); startI18n();
 document.body.append(el('div', { class: 'bgfx', 'aria-hidden': 'true' }), el('div', { class: 'shell' }, nav, frame, credits), input, importInput, busyBox, toastBox);
 setLayout(layout);
 showView(LS.get('hangar.view', 'home') === 'files' ? 'files' : 'home');

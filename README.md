@@ -36,3 +36,6 @@ Publicado pelo GitHub Pages (branch `main`, pasta raiz). Sem etapa de build: os 
 
 ## Créditos
 Projeto desenvolvido por @alvesszfs. TikTok: [@alvesszfs](https://www.tiktok.com/@alvesszfs) · Discord: @matthsz1
+
+## Idioma e tema
+Início › ⋯ › Idioma (Português, English, Español) e Tema (Escuro, Claro, Automático). As escolhas ficam salvas no aparelho.
