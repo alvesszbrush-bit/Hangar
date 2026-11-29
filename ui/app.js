@@ -13,7 +13,7 @@ import { transfer, removeAll, renameItem, uniqueName, validName, join, dirName }
 import { writeZip } from '../core/zipwrite.js';
 import { validateTmc, decodeText } from '../core/text.js';
 
-export const BUILD = '1.6.0';
+export const BUILD = '1.6.1';
 const LOGO = '<svg viewBox="0 0 512 512"><path d="M150 388 L236 124 H292 L378 388 H318 L300 330 H228 L210 388 Z M244 280 H284 L264 214 Z" fill="currentColor"/><rect x="150" y="408" width="228" height="18" rx="9" fill="#e10600"/></svg>';
 const SHARE_LIMIT = 800 * MB;   // medido no iPhone: acima disso a folha de Compartilhar trava
 const opfs = opfsProvider();
@@ -633,7 +633,7 @@ document.body.append(el('div', { class: 'bgfx', 'aria-hidden': 'true' }), el('di
 setLayout(layout);
 showView(LS.get('hangar.view', 'home') === 'files' ? 'files' : 'home');
 
-(async () => {
+(async () => { try {
   if (opfsSupported()) await cleanTmp();
   await updateUsage();
   const st = LS.get('hangar.state', {});
@@ -644,13 +644,14 @@ showView(LS.get('hangar.view', 'home') === 'files' ? 'files' : 'home');
     else await p.refresh();
   }
   refreshHome();
-  // tela de abertura: fica pelo menos 1,6 s para a logo aparecer, depois some suavemente
+  } catch (e) { console.error(e); }
+  // tela de abertura: no mínimo ~1,2 s para a logo aparecer e no máximo 2 s (o index.html garante o limite)
   const sp = document.getElementById('splash');
-  if (sp) {
-    await new Promise(r => setTimeout(r, Math.max(0, 1600 - performance.now())));
+  if (sp && !sp.classList.contains('out')) {
+    await new Promise(r => setTimeout(r, Math.max(0, 1200 - performance.now())));
     sp.classList.add('out'); setTimeout(() => sp.remove(), 700);
-    await new Promise(r => setTimeout(r, 650));
   }
+  await new Promise(r => setTimeout(r, 650));
   if (!LS.get('hangar.support', null)) supportCard(false);   // some depois de "Não mostrar mais" ou de tocar em Apoiar
 })();
 window.addEventListener('beforeunload', e => { if ([...archives.values()].some(a => a.dirty)) { e.preventDefault(); e.returnValue = ''; } });
