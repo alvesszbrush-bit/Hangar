@@ -205,6 +205,7 @@ const T = [
   ['O app é gratuito e feito com carinho. Se ele te ajudou, considere apoiar no Patreon para eu continuar melhorando.', 'The app is free and made with care. If it helped you, consider supporting it on Patreon so I can keep improving it.', 'La app es gratuita y hecha con cariño. Si te ayudó, considera apoyarla en Patreon para que pueda seguir mejorándola.'],
   ['Apoiar no Patreon', 'Support on Patreon', 'Apoyar en Patreon'], ['Agora não', 'Not now', 'Ahora no'], ['Não mostrar mais', 'Don’t show again', 'No mostrar más'],
   ['Carregando Alv Files', 'Loading Alv Files', 'Cargando Alv Files'],
+  ['Pasta criada:', 'Folder created:', 'Carpeta creada:'],
   ['Pasta inexistente.', 'Folder doesn’t exist.', 'La carpeta no existe.'], ['Não é uma pasta:', 'Not a folder:', 'No es una carpeta:'],
 ];
 // contagens: "3 itens", "1 arquivo"…

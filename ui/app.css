@@ -432,3 +432,4 @@ html[data-theme=light] .dot{background:#d08a00}
 html[data-theme=light] .support p{color:var(--muted)} html[data-theme=light] .support .later{color:var(--fg)} html[data-theme=light] .support .never{color:var(--dim)}
 html[data-theme=light] .support-ico{color:#c2185b;background:rgba(255,255,255,.9)}
 @media (prefers-reduced-motion:reduce){ #splash{transition:none} }
+.row.flash{animation:flash2 1.6s ease-out} @keyframes flash2{0%,40%{background:rgba(255,255,255,.22)}}

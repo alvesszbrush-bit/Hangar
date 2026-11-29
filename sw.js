@@ -1,6 +1,6 @@
 // Service worker do Alv Files. Rede primeiro (para atualizações chegarem), cache como reserva offline.
-const CACHE = 'hangar-alvfiles-1.6.1';
-const SHELL = ['./', './index.html', './ui/app.js?v=1.6.1', './diag.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './bg.jpg', './logo.png', './splash-1290x2796.jpg', './splash-1179x2556.jpg', './splash-1284x2778.jpg', './splash-1170x2532.jpg',
+const CACHE = 'hangar-alvfiles-1.7.0';
+const SHELL = ['./', './index.html', './ui/app.js?v=1.7.0', './diag.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './bg.jpg', './logo.png', './splash-1290x2796.jpg', './splash-1179x2556.jpg', './splash-1284x2778.jpg', './splash-1170x2532.jpg',
   './ui/app.css', './ui/app.js', './ui/panel.js', './ui/util.js', './ui/dialogs.js', './ui/viewers.js', './ui/home.js', './ui/i18n.js', './ui/theme.js',
   './core/zip.js', './core/zipwrite.js', './core/text.js', './core/dds.js',
   './vfs/archive.js', './vfs/opfs.js', './vfs/opfs-worker.js', './vfs/session.js', './vfs/ops.js'];

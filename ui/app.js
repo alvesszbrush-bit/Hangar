@@ -13,7 +13,7 @@ import { transfer, removeAll, renameItem, uniqueName, validName, join, dirName }
 import { writeZip } from '../core/zipwrite.js';
 import { validateTmc, decodeText } from '../core/text.js';
 
-export const BUILD = '1.6.1';
+export const BUILD = '1.7.0';
 const LOGO = '<svg viewBox="0 0 512 512"><path d="M150 388 L236 124 H292 L378 388 H318 L300 330 H228 L210 388 Z M244 280 H284 L264 214 Z" fill="currentColor"/><rect x="150" y="408" width="228" height="18" rx="9" fill="#e10600"/></svg>';
 const SHARE_LIMIT = 800 * MB;   // medido no iPhone: acima disso a folha de Compartilhar trava
 const opfs = opfsProvider();
@@ -286,11 +286,19 @@ async function renameUI(panel, it) {
   catch (e) { fail('Não foi possível renomear', e); }
 }
 async function mkdirUI(panel) {
+  // fora de um lugar gravável (Início, Abertos), a pasta é criada no armazenamento do app
+  if (!panel.prov.writable) { if (!opfsSupported()) return toast('Indisponível neste navegador'); await panel.go([{ prov: home, path: '' }, { prov: opfs, path: '' }]); }
   const prov = panel.prov, dir = panel.cur.path;
-  const name = await prompt({ title: 'Nova pasta', value: 'Nova pasta', okLabel: 'Criar', validate: validName });
+  const def = await uniqueName(prov, dir, 'Nova pasta').catch(() => 'Nova pasta');
+  const name = await prompt({ title: 'Nova pasta', value: def, okLabel: 'Criar', validate: validName });
   if (name == null) return;
-  try { if (await prov.stat(join(dir, name))) return toast('Já existe "' + name + '" aqui.'); await prov.mkdir(join(dir, name)); await refreshAll(); }
-  catch (e) { fail('Não foi possível criar a pasta', e); }
+  try {
+    if (await prov.stat(join(dir, name))) return toast('Já existe "' + name + '" aqui.');
+    await prov.mkdir(join(dir, name)); await refreshAll();
+    const row = [...panel.list.querySelectorAll('.row')].find(x => { const it = panel.itemAt(x); return it && it.path === join(dir, name); });
+    if (row) { row.scrollIntoView({ block: 'center' }); row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1600); }
+    toast('Pasta criada: ' + name + (prov.kind === 'archive' ? ' · pendente até salvar o .tme' : ''));
+  } catch (e) { fail('Não foi possível criar a pasta', e); }
 }
 async function mktxtUI(panel) {
   const prov = panel.prov, dir = panel.cur.path;
@@ -595,7 +603,8 @@ function showView(v, tab) {
   LS.set('hangar.view', v);
 }
 const filesView = el('section', { class: 'view files', hidden: true },
-  el('div', { class: 'ftoolbar' }, el('label', { class: 'tbtn primary', for: 'pick', html: ICON.open + '<span>Abrir .tme</span>' }), layoutBtn, dirBtn), panes);
+  el('div', { class: 'ftoolbar' }, el('label', { class: 'tbtn primary', for: 'pick', html: ICON.open + '<span>Abrir .tme</span>' }),
+    el('button', { class: 'tbtn', type: 'button', title: 'Nova pasta', 'aria-label': 'Nova pasta', html: ICON.folderPlus + '<span>Nova pasta</span>', onclick: () => mkdirUI(active) }), layoutBtn, dirBtn), panes);
 const frame = el('main', { class: 'frame' }, homeView.el, filesView);
 const nav = el('nav', { class: 'nav glass', 'aria-label': 'Principal' },
   el('button', { class: 'brand', type: 'button', onclick: () => onTab('home'), 'aria-label': 'Alv Files, início' }, el('img', { class: 'brand-logo', src: 'logo.png', alt: 'Alv' }), el('span', { class: 'brand-name' }, 'Files')),
