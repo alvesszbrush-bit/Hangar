@@ -24,7 +24,8 @@ export const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} },
 };
 export const collator = new Intl.Collator(LOCALE, { numeric: true, sensitivity: 'base' });
-export const ext = name => { const i = name.lastIndexOf('.'); return i > 0 ? name.slice(i + 1).toLowerCase() : ''; };
+// Extensão do nome. Ignora o número que o iPhone cola no fim em cópias: "x.tme 2", "x.tme (1)" → "tme".
+export const ext = name => { const i = name.lastIndexOf('.'); return i > 0 ? name.slice(i + 1).toLowerCase().replace(/\s*\(?\d+\)?$/, '').trim() : ''; };
 export const isArchiveName = name => ['tme', 'zip'].includes(ext(name));
 export const TEXT_EXT = ['tmc', 'tmd', 'txt', 'cfg', 'ini', 'xml', 'json', 'tmm', 'tmb', 'csv', 'log', 'md', 'js', 'html', 'css', 'lua', 'tml'];
 export const IMG_EXT = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'];

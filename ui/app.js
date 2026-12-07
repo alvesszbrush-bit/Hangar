@@ -13,7 +13,7 @@ import { transfer, removeAll, renameItem, uniqueName, validName, join, dirName }
 import { writeZip } from '../core/zipwrite.js';
 import { validateTmc, decodeText } from '../core/text.js';
 
-export const BUILD = '1.7.0';
+export const BUILD = '1.7.1';
 const LOGO = '<svg viewBox="0 0 512 512"><path d="M150 388 L236 124 H292 L378 388 H318 L300 330 H228 L210 388 Z M244 280 H284 L264 214 Z" fill="currentColor"/><rect x="150" y="408" width="228" height="18" rx="9" fill="#e10600"/></svg>';
 const SHARE_LIMIT = 800 * MB;   // medido no iPhone: acima disso a folha de Compartilhar trava
 const opfs = opfsProvider();
@@ -86,10 +86,18 @@ async function openArchiveIn(panel, prov, item) {
 }
 
 // ---------- abrir por tipo ----------
+// Reconhece .tme/ZIP pelo conteúdo (assinatura "PK\x03\x04"), mesmo com nome estranho.
+async function sniffZip(prov, it) {
+  if (it.isDir || (it.size != null && it.size < 22)) return false;
+  try {
+    const b = prov.readRange ? await prov.readRange(it.path, 0, 4) : new Uint8Array(await (await prov.source(it.path)).blob.slice(0, 4).arrayBuffer());
+    return b[0] === 0x50 && b[1] === 0x4B && b[2] === 3 && b[3] === 4;
+  } catch (_) { return false; }
+}
 async function openItem(panel, it) {
   const prov = panel.prov;
   try {
-    if (isArchiveName(it.name)) return openArchiveIn(panel, prov, it);
+    if (isArchiveName(it.name) || (!isText(it.name) && !isImage(it.name) && await sniffZip(prov, it))) return openArchiveIn(panel, prov, it);
     if (isText(it.name)) return await openEditor(app, prov, it);
     if (isImage(it.name)) return await openImage(app, prov, it);
     return itemMenu(panel, it);
@@ -119,13 +127,14 @@ async function showInfo(panel, item) {
 const other = panel => layout === 'dual' ? (panel === A ? B : A) : null;
 async function itemMenu(panel, it) {
   const prov = panel.prov, o = other(panel), e = ext(it.name);
+  const isArc = !it.isDir && (isArchiveName(it.name) || await sniffZip(prov, it));
   if (it.target) { const v = await menu(it.name, [{ label: 'Abrir', value: 'open', icon: ICON.folder }, it.fav ? { label: 'Remover dos favoritos', value: 'unfav', icon: ICON.star } : null, { label: 'Propriedades', value: 'info', icon: ICON.info }].filter(Boolean)); if (v === 'open') panel.activateItem(it); else if (v === 'unfav') toggleFav(it.targetPath); else if (v === 'info') showInfo(panel, it); return; }
   const w = prov.writable, oW = o && o.prov.writable;
   const v = await menu(it.name, [
     it.isDir ? { label: 'Abrir', value: 'open', icon: ICON.folder } : null,
-    !it.isDir && isArchiveName(it.name) ? { label: 'Abrir como pasta', value: 'open', icon: ICON.archive } : null,
+    isArc ? { label: 'Abrir como pasta', value: 'open', icon: ICON.archive } : null,
     !it.isDir && isText(it.name) ? { label: 'Editar texto', value: 'edit', icon: ICON.pencil } : null,
-    !it.isDir && !isText(it.name) && !isArchiveName(it.name) && !isImage(it.name) && (it.size || 0) <= 8 * MB ? { label: 'Abrir como texto', value: 'edit', icon: ICON.text } : null,
+    !it.isDir && !isText(it.name) && !isArc && !isImage(it.name) && (it.size || 0) <= 8 * MB ? { label: 'Abrir como texto', value: 'edit', icon: ICON.text } : null,
     !it.isDir && isImage(it.name) ? { label: 'Ver imagem', value: 'img', icon: ICON.eye } : null,
     !it.isDir ? { label: 'Ver em hex', value: 'hex', icon: ICON.hex } : null,
     '-',
@@ -133,7 +142,7 @@ async function itemMenu(panel, it) {
     oW ? { label: 'Copiar para o outro painel', value: 'copyO', icon: ICON.copy, hint: o.prov.label + (o.cur.path ? ' / ' + o.cur.path : '') } : { label: 'Copiar', value: 'copy', icon: ICON.copy, hint: 'Depois navegue até o destino e toque em "Colar aqui"' },
     (w || prov.closable) ? (oW ? { label: 'Mover para o outro painel', value: 'moveO', icon: ICON.move } : { label: 'Mover', value: 'move', icon: ICON.move }) : null,
     w ? { label: 'Renomear', value: 'rename', icon: ICON.pencil } : null,
-    isArchiveName(it.name) && !it.isDir ? { label: oW ? 'Extrair para o outro painel' : prov.kind === 'opfs' ? 'Extrair aqui' : 'Extrair para o armazenamento do app', value: 'extract', icon: ICON.extract } : null,
+    isArc ? { label: oW ? 'Extrair para o outro painel' : prov.kind === 'opfs' ? 'Extrair aqui' : 'Extrair para o armazenamento do app', value: 'extract', icon: ICON.extract } : null,
     prov.kind === 'opfs' ? { label: 'Compactar em .zip', value: 'zip', icon: ICON.zip } : null,
     prov.kind === 'session' ? { label: 'Importar para o app', value: 'import', icon: ICON.download, hint: 'Guarda uma cópia no armazenamento do app' } : null,
     { label: it.isDir ? 'Exportar como .zip' : 'Exportar (Baixar / Compartilhar)', value: 'export', icon: ICON.share },
