@@ -26,7 +26,7 @@ export const LS = {
 export const collator = new Intl.Collator(LOCALE, { numeric: true, sensitivity: 'base' });
 // Extensão do nome. Ignora o número que o iPhone cola no fim em cópias: "x.tme 2", "x.tme (1)" → "tme".
 export const ext = name => { const i = name.lastIndexOf('.'); return i > 0 ? name.slice(i + 1).toLowerCase().replace(/\s*\(?\d+\)?$/, '').trim() : ''; };
-export const isArchiveName = name => ['tme', 'zip'].includes(ext(name));
+export const isArchiveName = name => ['tme', 'zip', 'rar'].includes(ext(name));
 export const TEXT_EXT = ['tmc', 'tmd', 'txt', 'cfg', 'ini', 'xml', 'json', 'tmm', 'tmb', 'csv', 'log', 'md', 'js', 'html', 'css', 'lua', 'tml'];
 export const IMG_EXT = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'];
 export const isText = name => TEXT_EXT.includes(ext(name));
@@ -80,7 +80,7 @@ export function iconFor(item) {
   if (item.target) return item.target.kind === 'session' ? ICON.clock : ICON.drive;
   if (item.isDir) return ICON.folder;
   const e = ext(item.name);
-  if (e === 'tme' || e === 'zip') return ICON.archive;
+  if (e === 'tme' || e === 'zip' || e === 'rar') return ICON.archive;
   if (['tmc', 'tmd', 'txt', 'cfg', 'ini', 'xml', 'json', 'tmm', 'tmb'].includes(e)) return ICON.text;
   if (['png', 'jpg', 'jpeg', 'webp', 'ttx', 'dds', 'bmp'].includes(e)) return ICON.image;
   return ICON.file;

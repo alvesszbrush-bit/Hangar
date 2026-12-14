@@ -53,8 +53,8 @@ export function choose(title, message, options) {
 }
 
 // Pede um nome. Seleciona só a parte antes da extensão.
-export function prompt({ title, value = '', okLabel = 'OK', validate, placeholder = '' }) {
-  const input = el('input', { class: 'field', type: 'text', value, placeholder, autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done' });
+export function prompt({ title, value = '', okLabel = 'OK', validate, placeholder = '', type = 'text' }) {
+  const input = el('input', { class: 'field', type, value, placeholder, autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done' });
   const errP = el('p', { class: 'err', hidden: true });
   const p = sheet({ title, body: [input, errP], dismiss: null, actions: [
     { label: 'Cancelar', value: null },
@@ -62,7 +62,7 @@ export function prompt({ title, value = '', okLabel = 'OK', validate, placeholde
   ] }).then(v => v === undefined ? okVal : v);
   let okVal = null;
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); input.closest('.sheet').querySelector('.btn.primary').click(); } });
-  setTimeout(() => { input.focus(); const i = value.lastIndexOf('.'); try { input.setSelectionRange(0, i > 0 ? i : value.length); } catch (_) {} }, 60);
+  setTimeout(() => { input.focus(); const i = value.lastIndexOf('.'); try { if (type === 'text') input.setSelectionRange(0, i > 0 ? i : value.length); } catch (_) {} }, 60);
   return p;
 }
 

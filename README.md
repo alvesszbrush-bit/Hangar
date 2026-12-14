@@ -37,5 +37,8 @@ Publicado pelo GitHub Pages (branch `main`, pasta raiz). Sem etapa de build: os 
 ## Créditos
 Projeto desenvolvido por @alvesszfs. TikTok: [@alvesszfs](https://www.tiktok.com/@alvesszfs) · Discord: @matthsz1
 
+## RAR
+Arquivos .rar (RAR 3 e RAR 5, inclusive sólidos e com senha) abrem como pasta, só para leitura: dá para ver, copiar, extrair e exportar. O leitor é o unRAR oficial compilado para WebAssembly (`vendor/unrar`, de node-unrar-js, licença MIT + licença unRAR). O .rar inteiro é carregado na memória (limite de 700 MB) e .rar em várias partes (part1, part2…) não é suportado.
+
 ## Idioma e tema
 Início › ⋯ › Idioma (Português, English, Español) e Tema (Escuro, Claro, Automático). As escolhas ficam salvas no aparelho.

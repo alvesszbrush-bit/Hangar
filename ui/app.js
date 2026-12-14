@@ -9,11 +9,12 @@ import { THEMES, getTheme, setTheme, applyTheme } from './theme.js';
 import { opfsProvider, opfsSupported, opfsSink, cleanTmp, TMP } from '../vfs/opfs.js';
 import { sessionProvider, addSessionFile, sessionCount, onSessionChange } from '../vfs/session.js';
 import { openArchive } from '../vfs/archive.js';
+import { openRar, isRarSig } from '../vfs/rar.js';
 import { transfer, removeAll, renameItem, uniqueName, validName, join, dirName } from '../vfs/ops.js';
 import { writeZip } from '../core/zipwrite.js';
 import { validateTmc, decodeText } from '../core/text.js';
 
-export const BUILD = '1.7.1';
+export const BUILD = '1.8.0';
 const LOGO = '<svg viewBox="0 0 512 512"><path d="M150 388 L236 124 H292 L378 388 H318 L300 330 H228 L210 388 Z M244 280 H284 L264 214 Z" fill="currentColor"/><rect x="150" y="408" width="228" height="18" rx="9" fill="#e10600"/></svg>';
 const SHARE_LIMIT = 800 * MB;   // medido no iPhone: acima disso a folha de Compartilhar trava
 const opfs = opfsProvider();
@@ -43,8 +44,10 @@ const toastBox = el('div', { class: 'toast', role: 'status', 'aria-live': 'polit
 let toastT = null;
 function toast(msg, ms = 4200) { toastBox.textContent = msg; toastBox.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { toastBox.hidden = true; }, ms); }
 const busyBox = el('div', { class: 'busy', hidden: true }, el('div', { class: 'spin' }), el('div', { class: 'busytxt' }));
-let busyN = 0;
-async function busy(msg, fn) { busyBox.querySelector('.busytxt').textContent = msg; busyN++; const t = setTimeout(() => { if (busyN) busyBox.hidden = false; }, 120); try { return await fn(); } finally { clearTimeout(t); if (!--busyN) busyBox.hidden = true; } }
+let busyN = 0, busyPaused = 0;
+async function busy(msg, fn) { busyBox.querySelector('.busytxt').textContent = msg; busyN++; const t = setTimeout(() => { if (busyN && !busyPaused) busyBox.hidden = false; }, 120); try { return await fn(); } finally { clearTimeout(t); if (!--busyN) busyBox.hidden = true; } }
+// esconde o "carregando" enquanto um diálogo pede algo ao usuário no meio de uma operação
+async function askDuringBusy(fn) { busyPaused++; busyBox.hidden = true; try { return await fn(); } finally { if (!--busyPaused && busyN) busyBox.hidden = false; } }
 const isAbort = e => e && e.name === 'AbortError';
 async function fail(title, e) { if (isAbort(e)) return toast('Cancelado.'); console.error(e); await alertBox(title, errStr(e)); }
 
@@ -69,29 +72,37 @@ async function saveCopyToApp(blob, name) { const n = await uniqueName(opfs, '', 
 const archives = new Map();
 function invalidate(prov, path) { if (prov !== opfs) return; for (const k of [...archives.keys()]) { const p = k.slice(5); if (k.startsWith('opfs:') && (p === path || p.startsWith(path + '/'))) { const a = archives.get(k); if (!a.dirty) archives.delete(k); } } }
 async function getArchive(prov, item) {
-  const key = prov.kind + ':' + (prov.kind === 'archive' ? prov.label + '/' : '') + item.path;
+  const nested = prov.kind === 'archive' || prov.kind === 'rar';
+  const key = prov.kind + ':' + (nested ? prov.label + '/' : '') + item.path;
   let arc = archives.get(key);
   if (!arc) {
-    const file = prov.kind === 'archive' ? await materialize(prov, item) : await prov.getFile(item.path);
-    arc = await busy('Lendo o diretório de ' + item.name + '…', () => openArchive(file, item.name));
+    const file = !nested && prov.getFile ? await prov.getFile(item.path) : await materialize(prov, item);
+    const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+    if (isRarSig(head) || (ext(item.name) === 'rar' && !(head[0] === 0x50 && head[1] === 0x4B))) {
+      const ask = wrong => askDuringBusy(() => prompt({ title: wrong ? 'Senha incorreta. Tente de novo' : 'Este .rar tem senha', value: '', placeholder: 'Senha', type: 'password', okLabel: 'Abrir' }));
+      arc = await busy('Lendo ' + item.name + '…', () => openRar(file, item.name, ask));
+    } else {
+      arc = await busy('Lendo o diretório de ' + item.name + '…', () => openArchive(file, item.name));
+      arc.onChange = () => { for (const p of [A, B]) if (p.trail.some(f => f.prov === arc)) p.renderBars(); };
+    }
     arc.origin = { prov, path: item.path };
-    arc.onChange = () => { for (const p of [A, B]) if (p.trail.some(f => f.prov === arc)) p.renderBars(); };
     archives.set(key, arc);
   }
   return arc;
 }
 async function openArchiveIn(panel, prov, item) {
   try { await panel.enterProvider(await getArchive(prov, item)); }
-  catch (e) { toast('Não foi possível abrir ' + item.name + ': ' + errStr(e), 6500); }
+  catch (e) { if (isAbort(e)) return; toast('Não foi possível abrir ' + item.name + ': ' + errStr(e), 6500); }
 }
 
 // ---------- abrir por tipo ----------
 // Reconhece .tme/ZIP pelo conteúdo (assinatura "PK\x03\x04"), mesmo com nome estranho.
+// Reconhece .tme/ZIP ("PK\x03\x04") e .rar ("Rar!") pelo conteúdo, mesmo com nome estranho.
 async function sniffZip(prov, it) {
-  if (it.isDir || (it.size != null && it.size < 22)) return false;
+  if (it.isDir || (it.size != null && it.size < 22) || prov.kind === 'rar') return false;
   try {
-    const b = prov.readRange ? await prov.readRange(it.path, 0, 4) : new Uint8Array(await (await prov.source(it.path)).blob.slice(0, 4).arrayBuffer());
-    return b[0] === 0x50 && b[1] === 0x4B && b[2] === 3 && b[3] === 4;
+    const b = prov.readRange ? await prov.readRange(it.path, 0, 8) : new Uint8Array(await (await prov.source(it.path)).blob.slice(0, 8).arrayBuffer());
+    return (b[0] === 0x50 && b[1] === 0x4B && b[2] === 3 && b[3] === 4) || isRarSig(b);
   } catch (_) { return false; }
 }
 async function openItem(panel, it) {
