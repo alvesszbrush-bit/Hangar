@@ -14,7 +14,7 @@ import { transfer, removeAll, renameItem, uniqueName, validName, join, dirName }
 import { writeZip } from '../core/zipwrite.js';
 import { validateTmc, decodeText } from '../core/text.js';
 
-export const BUILD = '1.8.0';
+export const BUILD = '1.8.1';
 const LOGO = '<svg viewBox="0 0 512 512"><path d="M150 388 L236 124 H292 L378 388 H318 L300 330 H228 L210 388 Z M244 280 H284 L264 214 Z" fill="currentColor"/><rect x="150" y="408" width="228" height="18" rx="9" fill="#e10600"/></svg>';
 const SHARE_LIMIT = 800 * MB;   // medido no iPhone: acima disso a folha de Compartilhar trava
 const opfs = opfsProvider();
@@ -152,7 +152,7 @@ async function itemMenu(panel, it) {
     { label: 'Selecionar', value: 'select', icon: ICON.select },
     oW ? { label: 'Copiar para o outro painel', value: 'copyO', icon: ICON.copy, hint: o.prov.label + (o.cur.path ? ' / ' + o.cur.path : '') } : { label: 'Copiar', value: 'copy', icon: ICON.copy, hint: 'Depois navegue até o destino e toque em "Colar aqui"' },
     (w || prov.closable) ? (oW ? { label: 'Mover para o outro painel', value: 'moveO', icon: ICON.move } : { label: 'Mover', value: 'move', icon: ICON.move }) : null,
-    w ? { label: 'Renomear', value: 'rename', icon: ICON.pencil } : null,
+    (w || prov.renamable) ? { label: 'Renomear', value: 'rename', icon: ICON.pencil, hint: prov.renamable && !w ? 'Muda o nome no app; o original no iPhone fica igual' : null } : null,
     isArc ? { label: oW ? 'Extrair para o outro painel' : prov.kind === 'opfs' ? 'Extrair aqui' : 'Extrair para o armazenamento do app', value: 'extract', icon: ICON.extract } : null,
     prov.kind === 'opfs' ? { label: 'Compactar em .zip', value: 'zip', icon: ICON.zip } : null,
     prov.kind === 'session' ? { label: 'Importar para o app', value: 'import', icon: ICON.download, hint: 'Guarda uma cópia no armazenamento do app' } : null,
@@ -247,7 +247,7 @@ async function selectionAction(panel, action) {
     if (action === 'delete') { if (!prov.writable && !prov.closable) return toast('Este local é só leitura.'); return deleteUI(panel, items); }
     if (action === 'more') {
       const v = await menu(items.length + (items.length === 1 ? ' item' : ' itens'), [
-        items.length === 1 && prov.writable ? { label: 'Renomear', value: 'rename', icon: ICON.pencil } : null,
+        items.length === 1 && (prov.writable || prov.renamable) ? { label: 'Renomear', value: 'rename', icon: ICON.pencil } : null,
         prov.kind === 'opfs' ? { label: 'Compactar em .zip', value: 'zip', icon: ICON.zip } : null,
         { label: 'Exportar' + (items.length > 1 || items[0].isDir ? ' como .zip' : ''), value: 'export', icon: ICON.share },
         prov.kind === 'session' ? { label: 'Importar para o app', value: 'import', icon: ICON.download } : null,

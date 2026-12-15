@@ -215,6 +215,7 @@ const T = [
   ['Não foi possível ler o .rar até o fim. Se ele for parte de um conjunto (part1, part2…), junte as partes num único .rar no computador.', 'Couldn’t read the .rar to the end. If it is part of a set (part1, part2…), join the parts into a single .rar on a computer.', 'No se pudo leer el .rar hasta el final. Si es parte de un conjunto (part1, part2…), une las partes en un solo .rar en el ordenador.'],
   ['Senha incorreta.', 'Wrong password.', 'Contraseña incorrecta.'], ['Este .rar tem senha.', 'This .rar has a password.', 'Este .rar tiene contraseña.'],
   ['Não foi possível carregar o leitor de RAR.', 'Couldn’t load the RAR reader.', 'No se pudo cargar el lector de RAR.'], ['Caminho não existe dentro do .rar:', 'Path doesn’t exist inside the .rar:', 'La ruta no existe dentro del .rar:'],
+  ['Muda o nome no app; o original no iPhone fica igual', 'Changes the name in the app; the original on the iPhone stays the same', 'Cambia el nombre en la app; el original en el iPhone no cambia'], ['nesta lista.', 'in this list.', 'en esta lista.'],
   ['Pasta criada:', 'Folder created:', 'Carpeta creada:'],
   ['Pasta inexistente.', 'Folder doesn’t exist.', 'La carpeta no existe.'], ['Não é uma pasta:', 'Not a folder:', 'No es una carpeta:'],
 ];
