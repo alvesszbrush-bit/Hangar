@@ -13,6 +13,7 @@ Publicado pelo GitHub Pages (branch `main`, pasta raiz). Sem etapa de build: os 
 - **Backup**: Início › ⋯ › Exportar backup do app.
 
 ## Estrutura
+- `preview/`: Alv Preview, gerador de preview de pinturas do A330-200 (página separada do app, em `/Hangar/preview/`).
 - `index.html` + `ui/`: interface (painéis, menus, diálogos, editor, visualizadores).
 - `core/zip.js`: leitor ZIP e CRC-32 (validado com .tme real). `core/zipwrite.js`: gravador ZIP em fluxo (copia entradas intactas sem recomprimir).
 - `core/text.js`: texto com codificação/quebras de linha preservadas e validação de .tmc/.tmd. `core/dds.js`: DDS (DXT1/3/5 e sem compressão).
