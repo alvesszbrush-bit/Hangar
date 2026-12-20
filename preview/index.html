@@ -54,7 +54,7 @@ button:active,.btn:active{transform:scale(.97)}button:disabled{opacity:.5;cursor
 .pill{display:inline-block;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);font-weight:600;font-size:13px}
 h1{display:flex;align-items:flex-end;gap:12px;margin:14px 0 8px;font-size:clamp(30px,8vw,44px);line-height:1;font-weight:700;letter-spacing:-.02em}
 h1 img{height:clamp(54px,13vw,78px);width:auto;filter:drop-shadow(0 4px 18px rgba(5,20,50,.35))}h1 span{padding-bottom:4px}
-.pills{display:flex;flex-wrap:wrap;gap:8px}.next{position:relative;color:#fff;text-decoration:none;background:none;border-style:dashed;border-color:rgba(255,255,255,.5)}.next::after{content:"";position:absolute;inset:-9px 0}.lead.last{margin-bottom:0}
+.pills{display:flex;flex-wrap:wrap;gap:8px}.pill.ac{color:#fff;text-decoration:none;position:relative}.pill.ac::after{content:"";position:absolute;inset:-9px 0}.pill.ac[aria-current]{background:#fff;color:#10285a;border-color:#fff}.next{position:relative;color:#fff;text-decoration:none;background:none;border-style:dashed;border-color:rgba(255,255,255,.5)}.next::after{content:"";position:absolute;inset:-9px 0}.lead.last{margin-bottom:0}
 .hero>p{color:var(--soft);max-width:60ch}
 .stage{margin:10px -10px 0}
 canvas#view{display:block;width:100%;aspect-ratio:1870/999}
@@ -64,7 +64,7 @@ canvas#view{display:block;width:100%;aspect-ratio:1870/999}
 </style>
 <nav class="nav glass" aria-label="Seções"><a class="home" href="#topo"><img src="logo.png" alt="Alv" width="354" height="160"></a><a href="#partes" data-i="nav1">Partes</a><a href="#jogo" data-i="nav2">Pôr no jogo</a></nav>
 <header class="hero glass" id="topo">
-<div class="pills"><span class="pill">Airbus A330-200 · Aerofly FS</span><a class="pill next" href="#breve" data-i="soon">Mais aeronaves em breve</a></div>
+<div class="pills"><a class="pill ac" id="ac-a330" href="?a=a330">A330-200</a><a class="pill ac" id="ac-a339" href="?a=a339">A330-900neo</a><span class="pill">Aerofly FS</span><a class="pill next" href="#breve" data-i="soon">Mais aeronaves em breve</a></div>
 <h1><img src="logo.png" alt="Alv" width="354" height="160"><span>Preview</span></h1>
 <p data-i="sub">Envie os PNGs da pintura e salve o preview pronto para o jogo.</p>
 <div class="stage"><canvas id="view" width="1870" height="999" role="img" aria-label="Preview do A330-200 com a pintura enviada"></canvas><div id="msg" role="status" data-i="load">Carregando o avião…</div></div>
@@ -125,8 +125,16 @@ details .slots{margin-top:8px}
 </div>
 <script>
 {
-const $=i=>document.getElementById(i),W=1870,H=999,N=1024,K=['01','02','03','04','05','08'];
-const S=[
+const AC=new URLSearchParams(location.search).get('a')==='a339'?'a339':'a330';
+const PLANE={a330:{name:'A330-200',dir:'dados/'},a339:{name:'A330-900neo',dir:'dados339/'}}[AC];
+const $=i=>document.getElementById(i),W=1870,H=999,N=1024,K=AC==='a339'?['01','02','03','04','05','06']:['01','02','03','04','05','08'];
+const S=AC==='a339'?[
+ {id:'s01',lab:'n01',t:'Frente',d:'fuselage1_color',ks:['01'],box:'slots'},
+ {id:'s02',lab:'n02',t:'Meio',d:'fuselage2_color',ks:['02'],box:'slots'},
+ {id:'s03',lab:'n03',t:'Traseira e deriva',d:'fuselage3_color',ks:['03'],box:'slots'},
+ {id:'s04',lab:'n04',t:'Asas',d:'wings1_color',ks:['04'],col:1,box:'slots'},
+ {id:'s05',lab:'n05',t:'Motor',d:'trent7000_1',ks:['05'],col:1,box:'slots'},
+ {id:'s06',lab:'n06',t:'Traseira do motor',d:'trent7000_3',ks:['06'],col:1,box:'slots'}]:[
  {id:'mont',t:'Montagem da fuselagem',d:'A imagem larga do paint kit v2 (5421 × 2048)',wide:1,ks:['01','02','03'],box:'slots'},
  {id:'s04',t:'Cauda',d:'ext04_tailplane_color',ks:['04'],col:1,box:'slots'},
  {id:'s05',t:'Motores',d:'ext05_engines_color',ks:['05'],col:1,box:'slots'},
@@ -137,70 +145,71 @@ const S=[
 // texts by device language; add a language by adding one block
 const CONV='<a href="https://chrispriv.github.io/aeroscenery-afs_addons/assets/ttx-to-png/index.html" target="_blank" rel="noopener">';
 const LG={
-pt:{nome:'Português',nav1:'Partes',nav2:'Pôr no jogo',soon:'Mais aeronaves em breve',sub:'Envie os PNGs da pintura e salve o preview pronto para o jogo.',send:'Enviar pintura',save:n=>'Salvar '+n,
+pt:{n01:'Frente',n02:'Meio',n03:'Traseira e deriva',n04:'Asas e sharklets',n05:'Motor',n06:'Traseira do motor',nome:'Português',nav1:'Partes',nav2:'Pôr no jogo',soon:'Mais aeronaves em breve',sub:'Envie os PNGs da pintura e salve o preview pronto para o jogo.',send:'Enviar pintura',save:n=>'Salvar '+n,
 askh:'Qual parte é esta?',askp:'O site não teve certeza. Toque na parte certa.',ph:'Partes da pintura',pp:'Em “Enviar pintura”, escolha todos os PNGs de uma vez, até direto da galeria. O site reconhece cada parte pela imagem, qualquer que seja o nome do arquivo. Aqui você troca uma parte ou escolhe uma cor lisa. O que não for enviado fica branco.',det:'Fuselagem em três texturas separadas',
 mont:'Montagem da fuselagem',montd:'A imagem larga do paint kit v2 (5421 × 2048)',s04:'Cauda',s05:'Motores',s08:'Winglets',s01:'Frente',s02:'Meio',s03:'Traseira',pick:'Escolher',swap:'Trocar',color:'Cor',flip:'Virar',clear:'Limpar',ign:'Ignorar',rem:'Tirar daqui',
 gh:'Do PNG até o jogo',g1:'Salve os dois arquivos. Eles saem com fundo transparente: 2048 × 2048 e 256 × 256.',g2:`Converta para .ttx no ${CONV}conversor do chrispriv</a>, com “Flip vertically” ligado e formato ETC2.`,g3:'Coloque preview.ttx e preview_small.ttx na pasta da pintura, dentro do seu .tme.',g4:'Se a pintura sair de cabeça para baixo no avião, toque em “Virar” na parte certa.',gp:'Suas imagens ficam no seu aparelho. Motores Rolls-Royce. Luz e reflexo calculados a partir dos previews originais da IPACS.',
-soonp:'Por enquanto o preview é só do A330-200. Siga @alvesszfs no TikTok para saber quando chegarem as próximas aeronaves.',pat:'Apoiar no Patreon',by:'Projeto desenvolvido por @alvesszfs',lang:'Idioma',alt:'Preview do A330-200 com a pintura enviada',
+soonp:'Por enquanto: A330-200 e A330-900neo. Siga @alvesszfs no TikTok para saber quando chegarem as próximas aeronaves.',pat:'Apoiar no Patreon',by:'Projeto desenvolvido por @alvesszfs',lang:'Idioma',alt:'Preview do A330-200 com a pintura enviada',
 load:'Carregando o avião…',fail:'Não consegui carregar o avião. Recarregue a página.',nosave:'Nesta visualização não dá para salvar arquivos. Abra a página no claude.ai.',paint:'Pintando…',open:'Não consegui abrir esse arquivo. Use PNG, JPG ou WebP.',oldkit:'Essa é a montagem do kit antigo. Use a do paint kit v2.',wide:'Essa imagem não tem o formato da montagem (5421 × 2048).',sq:'Essa textura precisa ser quadrada (2048 × 2048 ou 4096 × 4096).',
 read:(a,b)=>`Lendo imagem ${a} de ${b}…`,ok:x=>`Pronto: ${x}.`,plate:'Plaquinha do cockpit (int07) reconhecida. Ela fica dentro do avião, então não aparece no preview.',twice:'Veio mais de uma imagem da mesma parte. Usei a última.',miss:n=>n>1?`Falta dizer o que são ${n} imagens, logo abaixo.`:'Falta dizer o que é uma imagem, logo abaixo.',err:n=>(n>1?`${n} imagens não abriram`:'Uma imagem não abriu')+'. Envie de novo em PNG ou JPG.',
 which:'Não identifiquei esta imagem. Qual parte ela é?',nottex:'Esta imagem não é uma textura do A330-200. As texturas são quadradas.',saved:n=>'Pronto: '+n,nosaved:'O arquivo não foi salvo. Toque de novo para tentar.',dc:'Usuário do Discord copiado: matthsz1',dca:'Copiar usuário do Discord matthsz1'},
-en:{nome:'English',nav1:'Parts',nav2:'Add to game',soon:'More aircraft coming soon',sub:'Upload your livery PNGs and save a preview ready for the game.',send:'Upload livery',save:n=>'Save '+n,
+en:{n01:'Front',n02:'Middle',n03:'Rear and fin',n04:'Wings and sharklets',n05:'Engine',n06:'Engine rear',nome:'English',nav1:'Parts',nav2:'Add to game',soon:'More aircraft coming soon',sub:'Upload your livery PNGs and save a preview ready for the game.',send:'Upload livery',save:n=>'Save '+n,
 askh:'Which part is this?',askp:'The site was not sure. Tap the right part.',ph:'Livery parts',pp:'Tap “Upload livery” and pick all the PNGs at once, even straight from your photos. The site recognizes each part from the picture, whatever the file name. Here you can replace a part or choose a plain color. Anything you don’t upload stays white.',det:'Fuselage as three separate textures',
 mont:'Fuselage sheet',montd:'The wide image from paint kit v2 (5421 × 2048)',s04:'Tail',s05:'Engines',s08:'Winglets',s01:'Front',s02:'Middle',s03:'Rear',pick:'Choose',swap:'Replace',color:'Color',flip:'Flip',clear:'Clear',ign:'Ignore',rem:'Remove',
 gh:'From PNG to the game',g1:'Save both files. They come with a transparent background: 2048 × 2048 and 256 × 256.',g2:`Convert them to .ttx with ${CONV}chrispriv’s converter</a>, with “Flip vertically” on and the ETC2 format.`,g3:'Put preview.ttx and preview_small.ttx in the livery folder, inside your .tme.',g4:'If the livery shows upside down on the aircraft, tap “Flip” on that part.',gp:'Your images stay on your device. Rolls-Royce engines. Light and reflection are calculated from the original IPACS previews.',
-soonp:'For now the preview only covers the A330-200. Follow @alvesszfs on TikTok to know when the next aircraft arrive.',pat:'Support on Patreon',by:'Project by @alvesszfs',lang:'Language',alt:'A330-200 preview with the uploaded livery',
+soonp:'For now: A330-200 and A330-900neo. Follow @alvesszfs on TikTok to know when the next aircraft arrive.',pat:'Support on Patreon',by:'Project by @alvesszfs',lang:'Language',alt:'A330-200 preview with the uploaded livery',
 load:'Loading the aircraft…',fail:'The aircraft could not be loaded. Reload the page.',nosave:'Files can’t be saved in this view. Open the page on claude.ai.',paint:'Painting…',open:'That file could not be opened. Use PNG, JPG or WebP.',oldkit:'That sheet is from the old kit. Use the one from paint kit v2.',wide:'That image doesn’t match the fuselage sheet (5421 × 2048).',sq:'This texture must be square (2048 × 2048 or 4096 × 4096).',
 read:(a,b)=>`Reading image ${a} of ${b}…`,ok:x=>`Done: ${x}.`,plate:'Cockpit plate (int07) recognized. It sits inside the aircraft, so it doesn’t show in the preview.',twice:'There was more than one image for the same part. The last one was used.',miss:n=>n>1?`Tell the site what ${n} images are, just below.`:'Tell the site what one image is, just below.',err:n=>(n>1?`${n} images did not open`:'One image did not open')+'. Upload again as PNG or JPG.',
 which:'This image was not identified. Which part is it?',nottex:'This image is not an A330-200 texture. Textures are square.',saved:n=>'Done: '+n,nosaved:'The file was not saved. Tap again to retry.',dc:'Discord username copied: matthsz1',dca:'Copy Discord username matthsz1'},
-es:{nome:'Español',nav1:'Partes',nav2:'Llevar al juego',soon:'Más aviones muy pronto',sub:'Sube los PNG de la pintura y guarda la vista previa lista para el juego.',send:'Subir pintura',save:n=>'Guardar '+n,
+es:{n01:'Frente',n02:'Centro',n03:'Parte trasera y deriva',n04:'Alas y sharklets',n05:'Motor',n06:'Parte trasera del motor',nome:'Español',nav1:'Partes',nav2:'Llevar al juego',soon:'Más aviones muy pronto',sub:'Sube los PNG de la pintura y guarda la vista previa lista para el juego.',send:'Subir pintura',save:n=>'Guardar '+n,
 askh:'¿Qué parte es esta?',askp:'El sitio no está seguro. Toca la parte correcta.',ph:'Partes de la pintura',pp:'En “Subir pintura”, elige todos los PNG a la vez, incluso desde tu galería. El sitio reconoce cada parte por la imagen, sin importar el nombre del archivo. Aquí puedes cambiar una parte o elegir un color liso. Lo que no subas queda en blanco.',det:'Fuselaje en tres texturas separadas',
 mont:'Plantilla del fuselaje',montd:'La imagen ancha del paint kit v2 (5421 × 2048)',s04:'Cola',s05:'Motores',s08:'Winglets',s01:'Frente',s02:'Centro',s03:'Parte trasera',pick:'Elegir',swap:'Cambiar',color:'Color',flip:'Voltear',clear:'Borrar',ign:'Ignorar',rem:'Quitar',
 gh:'Del PNG al juego',g1:'Guarda los dos archivos. Salen con fondo transparente: 2048 × 2048 y 256 × 256.',g2:`Conviértelos a .ttx en el ${CONV}conversor de chrispriv</a>, con “Flip vertically” activado y formato ETC2.`,g3:'Pon preview.ttx y preview_small.ttx en la carpeta de la pintura, dentro de tu .tme.',g4:'Si la pintura sale al revés en el avión, toca “Voltear” en esa parte.',gp:'Tus imágenes se quedan en tu dispositivo. Motores Rolls-Royce. Luz y reflejo calculados a partir de las vistas previas originales de IPACS.',
-soonp:'Por ahora solo está el A330-200. Sigue a @alvesszfs en TikTok para saber cuándo llegan los próximos aviones.',pat:'Apoyar en Patreon',by:'Proyecto desarrollado por @alvesszfs',lang:'Idioma',alt:'Vista previa del A330-200 con la pintura subida',
+soonp:'Por ahora: A330-200 y A330-900neo. Sigue a @alvesszfs en TikTok para saber cuándo llegan los próximos aviones.',pat:'Apoyar en Patreon',by:'Proyecto desarrollado por @alvesszfs',lang:'Idioma',alt:'Vista previa del A330-200 con la pintura subida',
 load:'Cargando el avión…',fail:'No se pudo cargar el avión. Recarga la página.',nosave:'En esta vista no se pueden guardar archivos. Abre la página en claude.ai.',paint:'Pintando…',open:'No se pudo abrir ese archivo. Usa PNG, JPG o WebP.',oldkit:'Esa plantilla es del kit antiguo. Usa la del paint kit v2.',wide:'Esa imagen no tiene el formato de la plantilla (5421 × 2048).',sq:'Esta textura debe ser cuadrada (2048 × 2048 o 4096 × 4096).',
 read:(a,b)=>`Leyendo imagen ${a} de ${b}…`,ok:x=>`Listo: ${x}.`,plate:'Placa de la cabina (int07) reconocida. Está dentro del avión, así que no aparece en la vista previa.',twice:'Había más de una imagen de la misma parte. Se usó la última.',miss:n=>n>1?`Falta indicar qué son ${n} imágenes, aquí abajo.`:'Falta indicar qué es una imagen, aquí abajo.',err:n=>(n>1?`${n} imágenes no se abrieron`:'Una imagen no se abrió')+'. Súbela de nuevo en PNG o JPG.',
 which:'No se identificó esta imagen. ¿Qué parte es?',nottex:'Esta imagen no es una textura del A330-200. Las texturas son cuadradas.',saved:n=>'Listo: '+n,nosaved:'El archivo no se guardó. Toca de nuevo para intentarlo.',dc:'Usuario de Discord copiado: matthsz1',dca:'Copiar usuario de Discord matthsz1'},
-fr:{nome:'Français',nav1:'Parties',nav2:'Dans le jeu',soon:'D’autres avions bientôt',sub:'Envoyez les PNG de la livrée et enregistrez l’aperçu prêt pour le jeu.',send:'Envoyer la livrée',save:n=>'Enregistrer '+n,
+fr:{n01:'Avant',n02:'Milieu',n03:'Arrière et dérive',n04:'Ailes et sharklets',n05:'Moteur',n06:'Arrière du moteur',nome:'Français',nav1:'Parties',nav2:'Dans le jeu',soon:'D’autres avions bientôt',sub:'Envoyez les PNG de la livrée et enregistrez l’aperçu prêt pour le jeu.',send:'Envoyer la livrée',save:n=>'Enregistrer '+n,
 askh:'Quelle est cette partie ?',askp:'Le site n’est pas sûr. Touchez la bonne partie.',ph:'Parties de la livrée',pp:'Avec « Envoyer la livrée », choisissez tous les PNG d’un coup, même depuis vos photos. Le site reconnaît chaque partie d’après l’image, quel que soit le nom du fichier. Ici, vous pouvez remplacer une partie ou choisir une couleur unie. Ce qui n’est pas envoyé reste blanc.',det:'Fuselage en trois textures séparées',
 mont:'Planche du fuselage',montd:'La grande image du paint kit v2 (5421 × 2048)',s04:'Dérive',s05:'Moteurs',s08:'Winglets',s01:'Avant',s02:'Milieu',s03:'Arrière',pick:'Choisir',swap:'Remplacer',color:'Couleur',flip:'Retourner',clear:'Effacer',ign:'Ignorer',rem:'Retirer',
 gh:'Du PNG au jeu',g1:'Enregistrez les deux fichiers. Leur fond est transparent : 2048 × 2048 et 256 × 256.',g2:`Convertissez-les en .ttx avec le ${CONV}convertisseur de chrispriv</a>, « Flip vertically » activé et format ETC2.`,g3:'Placez preview.ttx et preview_small.ttx dans le dossier de la livrée, dans votre .tme.',g4:'Si la livrée apparaît à l’envers sur l’avion, touchez « Retourner » sur cette partie.',gp:'Vos images restent sur votre appareil. Moteurs Rolls-Royce. Lumière et reflet calculés à partir des aperçus d’origine d’IPACS.',
-soonp:'Pour l’instant, seul l’A330-200 est disponible. Suivez @alvesszfs sur TikTok pour savoir quand arrivent les prochains avions.',pat:'Soutenir sur Patreon',by:'Projet développé par @alvesszfs',lang:'Langue',alt:'Aperçu de l’A330-200 avec la livrée envoyée',
+soonp:'Pour l’instant : A330-200 et A330-900neo. Suivez @alvesszfs sur TikTok pour savoir quand arrivent les prochains avions.',pat:'Soutenir sur Patreon',by:'Projet développé par @alvesszfs',lang:'Langue',alt:'Aperçu de l’A330-200 avec la livrée envoyée',
 load:'Chargement de l’avion…',fail:'Impossible de charger l’avion. Rechargez la page.',nosave:'Impossible d’enregistrer des fichiers dans cette vue. Ouvrez la page sur claude.ai.',paint:'Peinture en cours…',open:'Impossible d’ouvrir ce fichier. Utilisez PNG, JPG ou WebP.',oldkit:'Cette planche vient de l’ancien kit. Utilisez celle du paint kit v2.',wide:'Cette image n’a pas le format de la planche (5421 × 2048).',sq:'Cette texture doit être carrée (2048 × 2048 ou 4096 × 4096).',
 read:(a,b)=>`Lecture de l’image ${a} sur ${b}…`,ok:x=>`Terminé : ${x}.`,plate:'Plaque du cockpit (int07) reconnue. Elle est à l’intérieur de l’avion, donc absente de l’aperçu.',twice:'Plusieurs images pour la même partie. La dernière a été utilisée.',miss:n=>n>1?`Indiquez à quoi correspondent ${n} images, juste en dessous.`:'Indiquez à quoi correspond une image, juste en dessous.',err:n=>(n>1?`${n} images ne se sont pas ouvertes`:'Une image ne s’est pas ouverte')+'. Renvoyez en PNG ou JPG.',
 which:'Image non identifiée. Quelle partie est-ce ?',nottex:'Cette image n’est pas une texture de l’A330-200. Les textures sont carrées.',saved:n=>'Terminé : '+n,nosaved:'Le fichier n’a pas été enregistré. Touchez à nouveau pour réessayer.',dc:'Pseudo Discord copié : matthsz1',dca:'Copier le pseudo Discord matthsz1'},
-de:{nome:'Deutsch',nav1:'Teile',nav2:'Ins Spiel',soon:'Weitere Flugzeuge folgen bald',sub:'Lade die PNGs der Lackierung hoch und speichere die fertige Vorschau fürs Spiel.',send:'Lackierung hochladen',save:n=>n+' speichern',
+de:{n01:'Vorne',n02:'Mitte',n03:'Hinten und Seitenleitwerk',n04:'Flügel und Sharklets',n05:'Triebwerk',n06:'Triebwerk hinten',nome:'Deutsch',nav1:'Teile',nav2:'Ins Spiel',soon:'Weitere Flugzeuge folgen bald',sub:'Lade die PNGs der Lackierung hoch und speichere die fertige Vorschau fürs Spiel.',send:'Lackierung hochladen',save:n=>n+' speichern',
 askh:'Welches Teil ist das?',askp:'Die Seite ist sich nicht sicher. Tippe auf das richtige Teil.',ph:'Teile der Lackierung',pp:'Wähle unter „Lackierung hochladen“ alle PNGs auf einmal aus, auch direkt aus deinen Fotos. Die Seite erkennt jedes Teil am Bild, egal wie die Datei heißt. Hier kannst du ein Teil ersetzen oder eine einfache Farbe wählen. Was du nicht hochlädst, bleibt weiß.',det:'Rumpf als drei einzelne Texturen',
 mont:'Rumpfvorlage',montd:'Das breite Bild aus dem Paint Kit v2 (5421 × 2048)',s04:'Leitwerk',s05:'Triebwerke',s08:'Winglets',s01:'Vorne',s02:'Mitte',s03:'Hinten',pick:'Auswählen',swap:'Ersetzen',color:'Farbe',flip:'Umdrehen',clear:'Leeren',ign:'Ignorieren',rem:'Entfernen',
 gh:'Vom PNG ins Spiel',g1:'Speichere beide Dateien. Sie haben einen transparenten Hintergrund: 2048 × 2048 und 256 × 256.',g2:`Wandle sie mit dem ${CONV}Konverter von chrispriv</a> in .ttx um, mit „Flip vertically“ an und Format ETC2.`,g3:'Lege preview.ttx und preview_small.ttx in den Ordner der Lackierung in deiner .tme.',g4:'Steht die Lackierung am Flugzeug auf dem Kopf, tippe beim passenden Teil auf „Umdrehen“.',gp:'Deine Bilder bleiben auf deinem Gerät. Rolls-Royce-Triebwerke. Licht und Spiegelung sind aus den originalen IPACS-Vorschauen berechnet.',
-soonp:'Im Moment gibt es nur die A330-200. Folge @alvesszfs auf TikTok, um zu erfahren, wann die nächsten Flugzeuge kommen.',pat:'Auf Patreon unterstützen',by:'Ein Projekt von @alvesszfs',lang:'Sprache',alt:'Vorschau der A330-200 mit der hochgeladenen Lackierung',
+soonp:'Im Moment: A330-200 und A330-900neo. Folge @alvesszfs auf TikTok, um zu erfahren, wann die nächsten Flugzeuge kommen.',pat:'Auf Patreon unterstützen',by:'Ein Projekt von @alvesszfs',lang:'Sprache',alt:'Vorschau der A330-200 mit der hochgeladenen Lackierung',
 load:'Flugzeug wird geladen…',fail:'Das Flugzeug konnte nicht geladen werden. Lade die Seite neu.',nosave:'In dieser Ansicht lassen sich keine Dateien speichern. Öffne die Seite auf claude.ai.',paint:'Wird lackiert…',open:'Diese Datei ließ sich nicht öffnen. Nimm PNG, JPG oder WebP.',oldkit:'Diese Vorlage stammt aus dem alten Kit. Nimm die aus dem Paint Kit v2.',wide:'Dieses Bild hat nicht das Format der Vorlage (5421 × 2048).',sq:'Diese Textur muss quadratisch sein (2048 × 2048 oder 4096 × 4096).',
 read:(a,b)=>`Bild ${a} von ${b} wird gelesen…`,ok:x=>`Fertig: ${x}.`,plate:'Cockpit-Plakette (int07) erkannt. Sie sitzt im Flugzeug und ist in der Vorschau nicht zu sehen.',twice:'Für ein Teil gab es mehrere Bilder. Das letzte wurde verwendet.',miss:n=>n>1?`Gib unten an, was ${n} Bilder zeigen.`:'Gib unten an, was ein Bild zeigt.',err:n=>(n>1?`${n} Bilder ließen sich nicht öffnen`:'Ein Bild ließ sich nicht öffnen')+'. Lade es noch einmal als PNG oder JPG hoch.',
 which:'Dieses Bild wurde nicht erkannt. Welches Teil ist es?',nottex:'Dieses Bild ist keine Textur der A330-200. Texturen sind quadratisch.',saved:n=>'Fertig: '+n,nosaved:'Die Datei wurde nicht gespeichert. Tippe noch einmal.',dc:'Discord-Name kopiert: matthsz1',dca:'Discord-Namen matthsz1 kopieren'},
-it:{nome:'Italiano',nav1:'Parti',nav2:'Nel gioco',soon:'Altri aerei in arrivo',sub:'Carica i PNG della livrea e salva l’anteprima pronta per il gioco.',send:'Carica livrea',save:n=>'Salva '+n,
+it:{n01:'Davanti',n02:'Centro',n03:'Dietro e deriva',n04:'Ali e sharklet',n05:'Motore',n06:'Retro del motore',nome:'Italiano',nav1:'Parti',nav2:'Nel gioco',soon:'Altri aerei in arrivo',sub:'Carica i PNG della livrea e salva l’anteprima pronta per il gioco.',send:'Carica livrea',save:n=>'Salva '+n,
 askh:'Che parte è questa?',askp:'Il sito non è sicuro. Tocca la parte giusta.',ph:'Parti della livrea',pp:'Con “Carica livrea” scegli tutti i PNG insieme, anche direttamente dalle foto. Il sito riconosce ogni parte dall’immagine, qualunque sia il nome del file. Qui puoi sostituire una parte o scegliere una tinta unita. Ciò che non carichi resta bianco.',det:'Fusoliera in tre texture separate',
 mont:'Tavola della fusoliera',montd:'L’immagine larga del paint kit v2 (5421 × 2048)',s04:'Coda',s05:'Motori',s08:'Winglet',s01:'Davanti',s02:'Centro',s03:'Dietro',pick:'Scegli',swap:'Sostituisci',color:'Colore',flip:'Capovolgi',clear:'Svuota',ign:'Ignora',rem:'Togli',
 gh:'Dal PNG al gioco',g1:'Salva i due file. Hanno lo sfondo trasparente: 2048 × 2048 e 256 × 256.',g2:`Convertili in .ttx con il ${CONV}convertitore di chrispriv</a>, con “Flip vertically” attivo e formato ETC2.`,g3:'Metti preview.ttx e preview_small.ttx nella cartella della livrea, dentro il tuo .tme.',g4:'Se la livrea appare capovolta sull’aereo, tocca “Capovolgi” su quella parte.',gp:'Le tue immagini restano sul tuo dispositivo. Motori Rolls-Royce. Luce e riflesso calcolati dalle anteprime originali di IPACS.',
-soonp:'Per ora c’è solo l’A330-200. Segui @alvesszfs su TikTok per sapere quando arrivano i prossimi aerei.',pat:'Sostieni su Patreon',by:'Progetto sviluppato da @alvesszfs',lang:'Lingua',alt:'Anteprima dell’A330-200 con la livrea caricata',
+soonp:'Per ora: A330-200 e A330-900neo. Segui @alvesszfs su TikTok per sapere quando arrivano i prossimi aerei.',pat:'Sostieni su Patreon',by:'Progetto sviluppato da @alvesszfs',lang:'Lingua',alt:'Anteprima dell’A330-200 con la livrea caricata',
 load:'Caricamento dell’aereo…',fail:'Impossibile caricare l’aereo. Ricarica la pagina.',nosave:'In questa vista non si possono salvare file. Apri la pagina su claude.ai.',paint:'Verniciatura…',open:'Impossibile aprire questo file. Usa PNG, JPG o WebP.',oldkit:'Questa tavola è del vecchio kit. Usa quella del paint kit v2.',wide:'Questa immagine non ha il formato della tavola (5421 × 2048).',sq:'Questa texture deve essere quadrata (2048 × 2048 o 4096 × 4096).',
 read:(a,b)=>`Lettura immagine ${a} di ${b}…`,ok:x=>`Fatto: ${x}.`,plate:'Targhetta del cockpit (int07) riconosciuta. È dentro l’aereo, quindi non si vede nell’anteprima.',twice:'C’erano più immagini della stessa parte. È stata usata l’ultima.',miss:n=>n>1?`Indica cosa sono ${n} immagini, qui sotto.`:'Indica cos’è un’immagine, qui sotto.',err:n=>(n>1?`${n} immagini non si sono aperte`:'Un’immagine non si è aperta')+'. Caricale di nuovo in PNG o JPG.',
 which:'Immagine non identificata. Che parte è?',nottex:'Questa immagine non è una texture dell’A330-200. Le texture sono quadrate.',saved:n=>'Fatto: '+n,nosaved:'Il file non è stato salvato. Tocca di nuovo per riprovare.',dc:'Nome utente Discord copiato: matthsz1',dca:'Copia il nome utente Discord matthsz1'}};
 // saved choice first, then the device's own list of languages, then English
 let lang=(()=>{let s;try{s=localStorage.getItem('alv-lang')}catch{}
  if(LG[s])return s;for(const l of navigator.languages?.length?navigator.languages:[navigator.language||'']){const c=l.slice(0,2).toLowerCase();if(LG[c])return c}return'en'})();
-const L=(k,...a)=>{const v=LG[lang][k];return typeof v==='function'?v(...a):v};
+const L=(k,...a)=>{const v=LG[lang][k];let r=typeof v==='function'?v(...a):v;if(AC!=='a330'&&typeof r==='string'&&k!=='soonp')r=r.replace(/A330-200/g,PLANE.name);return r};
+const lab=id=>S.find(x=>x.id===id)?.lab||id;
 function words(root=document){for(const e of root.querySelectorAll('[data-i]')){const[k,...a]=e.dataset.i.split('|');if(k==='g2')e.innerHTML=L(k);else e.textContent=L(k,...a)}
  document.documentElement.lang=lang==='pt'?'pt-BR':lang;document.getElementById('view').setAttribute('aria-label',L('alt'));document.getElementById('dc').setAttribute('aria-label',L('dca'));document.getElementById('lang').value=lang}
 for(const k in LG)document.getElementById('lang').add(new Option(LG[k].nome,k));
 document.getElementById('lang').onchange=e=>{lang=e.target.value;try{localStorage.setItem('alv-lang',lang)}catch{}words();if(M){note='';say('')}};
-const SRC=n=>self.DADOS?.[n]||'dados/'+n+'?v=1.0';
+const SRC=n=>self.DADOS?.[n]||PLANE.dir+n+'?v=1.1';
 const base={},tex={},data={},st={};let M=null,dl=null,timer=0;
 const say=t=>$('msg').textContent=t;
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const ctxOf=c=>c.getContext('2d',{willReadFrequently:true});
 for(const s of S){st[s.id]={img:null,flip:false,color:''};
  const e=document.createElement('div');e.className='slot'+(s.wide?' wide':'');
- e.innerHTML=`<div><b data-i="${s.id}"></b><small${s.wide?' data-i="montd"':''}>${s.d}</small></div><canvas class="thumb" id="th-${s.id}" width="${s.wide?1084:320}" height="${s.wide?360:110}" aria-hidden="true"></canvas><div class="row"><button type="button" id="up-${s.id}" data-i="pick"></button>${s.col?`<label><span data-i="color"></span> <input type="color" id="co-${s.id}" value="#f7f7f7"></label>`:''}<button type="button" class="q" id="fl-${s.id}" data-i="flip" hidden></button><button type="button" class="q" id="cl-${s.id}" data-i="clear" hidden></button></div><input type="file" id="fi-${s.id}" accept="image/png,image/jpeg,image/webp" hidden>`;
+ e.innerHTML=`<div><b data-i="${s.lab||s.id}"></b><small${s.wide?' data-i="montd"':''}>${s.d}</small></div><canvas class="thumb" id="th-${s.id}" width="${s.wide?1084:320}" height="${s.wide?360:110}" aria-hidden="true"></canvas><div class="row"><button type="button" id="up-${s.id}" data-i="pick"></button>${s.col?`<label><span data-i="color"></span> <input type="color" id="co-${s.id}" value="#f7f7f7"></label>`:''}<button type="button" class="q" id="fl-${s.id}" data-i="flip" hidden></button><button type="button" class="q" id="cl-${s.id}" data-i="clear" hidden></button></div><input type="file" id="fi-${s.id}" accept="image/png,image/jpeg,image/webp" hidden>`;
  $(s.box).append(e);
  $('up-'+s.id).onclick=()=>$('fi-'+s.id).click();
  $('fi-'+s.id).onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(f)await put(s,f)};
@@ -209,6 +218,7 @@ for(const s of S){st[s.id]={img:null,flip:false,color:''};
  const c=$('co-'+s.id);if(c)c.oninput=()=>{st[s.id].color=c.value;st[s.id].img=null;refresh(s)};
 }
 words();
+document.title='Alv Preview '+PLANE.name;$('ac-'+AC).setAttribute('aria-current','page');if(AC==='a339')$('parts').closest('details').hidden=true;
 const load=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>ok(i);i.onerror=()=>{URL.revokeObjectURL(u);no(Error('imagem'))};i.src=u});
 const ratio=i=>i.naturalWidth/i.naturalHeight;
 // keep a small copy of square textures: seven 4096 px images at once are too much for a phone
@@ -267,12 +277,13 @@ async function many(l){if(busy||!l.length)return;busy=true;$('pick').disabled=tr
   else if(Math.abs(q-1)<.01){const g=bySig(i)||guess(i);
    if(g?.k==='07'){plate=true;continue}
    if(g){s=S.find(x=>x.id==='s'+g.k);flip=g.f}
+   else if(AC==='a339'){const n=f.name.toLowerCase(),m=[[/fuselage1|front/,'s01'],[/fuselage2|mid/,'s02'],[/fuselage3|rear|tail/,'s03'],[/wing/,'s04'],[/trent7000_?1/,'s05'],[/trent7000_?3/,'s06']].find(([r])=>r.test(n));if(m)s=S.find(x=>x.id===m[1])}
    else{const m=f.name.match(/ext0?([1-58])[_-]/i);if(m)s=S.find(x=>x.id==='s0'+m[1])}}
   if(!s){bad.push(i);continue}
   if(await put(s,f,i,flip)){if(got.includes(s.id))twice=true;else got.push(s.id);if(s.box==='parts')$('parts').closest('details').open=true}}
  }finally{busy=false;$('pick').disabled=false}
  ask(bad);
- const t=[];if(got.length)t.push(L('ok',got.map(k=>L(k)).join(', ')));
+ const t=[];if(got.length)t.push(L('ok',got.map(k=>L(lab(k))).join(', ')));
  if(plate)t.push(L('plate'));
  if(twice)t.push(L('twice'));
  if(bad.length)t.push(L('miss',bad.length));
@@ -284,18 +295,19 @@ function ask(l){const box=$('ask');for(const i of l){const e=document.createElem
  const p=document.createElement('p');p.dataset.i=sq?'which':'nottex';p.textContent=L(p.dataset.i);e.append(p);
  const w=document.createElement('div');w.className='row';const done=()=>{e.remove();$('askbox').hidden=!box.children.length};
  const b=(n,f)=>{const x=document.createElement('button');x.type='button';x.dataset.i=n;x.textContent=L(n);x.onclick=f;w.append(x);return x};
- if(sq)for(const s of S)if(!s.wide)b(s.id,async()=>{if(await put(s,null,i)){if(s.box==='parts')$('parts').closest('details').open=true;tell(L('ok',L(s.id)),5000);done()}});
+ if(sq)for(const s of S)if(!s.wide)b(s.lab||s.id,async()=>{if(await put(s,null,i)){if(s.box==='parts')$('parts').closest('details').open=true;tell(L('ok',L(s.lab||s.id)),5000);done()}});
  b(sq?'ign':'rem',done).className='q';e.append(w);box.append(e)}
  $('askbox').hidden=!box.children.length}
 for(const n of['dragover','drop'])addEventListener(n,e=>{e.preventDefault();if(n==='drop'&&M)many([...e.dataTransfer.files])});
 function tint(k,x,c){x.globalCompositeOperation='multiply';x.fillStyle=c;
+ if(AC==='a339'){x.fillRect(0,0,N,N);x.globalCompositeOperation='source-over';return}
  if(k==='04')x.fillRect(65,0,635,795);
  if(k==='05'){x.fillRect(0,41,N,357)}
  if(k==='08'){x.beginPath();[[707,952],[740,900],[760,917],[810,907],[860,917],[875,900],[908,952],[883,1024],[735,1024]].forEach((p,i)=>x[i?'lineTo':'moveTo'](...p));x.fill()}
  x.globalCompositeOperation='source-over';
  if(k==='05')for(const o of[0,512])x.drawImage(base[k],o+235,100,46,300,o+235,100,46,300)}
 function build(k){const c=tex[k]||(tex[k]=cv(N,N)),x=ctxOf(c);x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(base[k],0,0);
- const one=st['s'+k],m=st.mont;
+ const one=st['s'+k],m=st.mont||{};
  if(one.color)tint(k,x,one.color);
  const dr=(i,sx,sw,sh,f)=>{x.save();if(f){x.translate(0,N);x.scale(1,-1)}x.drawImage(i,sx,0,sw,sh,0,0,N,N);x.restore()};
  if(one.img)dr(one.img,0,one.img.naturalWidth,one.img.naturalHeight,one.flip);
@@ -329,7 +341,7 @@ const jpg=n=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.oner
  const [m1,m2,m3,m4,...j]=await Promise.all([...['m1','m2','m3','m4'].map(n=>tick(pix(n))),...K.map(n=>tick(jpg(n)))]);
  j.forEach((i,n)=>base[K[n]]=i);const n=W*H,u=new Float32Array(n),v=new Float32Array(n),t=new Uint8Array(n),al=new Uint8Array(n),b=new Float32Array(n*3),a1=new Float32Array(n),a2=new Float32Array(n);
  for(let i=0;i<n;i++){const q=i*4;u[i]=((m1[q]<<5)+(m2[q]>>3))/4;v[i]=((m1[q+1]<<5)+(m2[q+1]>>3))/4;t[i]=Math.round(m1[q+2]/30);al[i]=m2[q+2];for(let c=0;c<3;c++)b[i*3+c]=m3[q+c]/255*1.45-.35;a1[i]=m4[q]/255*4-1;a2[i]=m4[q+1]/255*4-2}
- await loadSig();M={u,v,t,al,b,a1,a2};K.forEach(build);draw();say('');$('pick').disabled=false;
+ if(AC==='a330')await loadSig();M={u,v,t,al,b,a1,a2};K.forEach(build);draw();say('');$('pick').disabled=false;
  dl=window.claude?.use?await claude.use('downloads'):native;
  if(dl){$('save').disabled=$('saveS').disabled=false}else say(L('nosave'));
 }catch(e){say(L('fail'))}})();
