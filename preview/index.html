@@ -201,7 +201,7 @@ function words(root=document){for(const e of root.querySelectorAll('[data-i]')){
  document.documentElement.lang=lang==='pt'?'pt-BR':lang;document.getElementById('view').setAttribute('aria-label',L('alt'));document.getElementById('dc').setAttribute('aria-label',L('dca'));document.getElementById('lang').value=lang}
 for(const k in LG)document.getElementById('lang').add(new Option(LG[k].nome,k));
 document.getElementById('lang').onchange=e=>{lang=e.target.value;try{localStorage.setItem('alv-lang',lang)}catch{}words();if(M){note='';say('')}};
-const SRC=n=>self.DADOS?.[n]||PLANE.dir+n+'?v=1.1';
+const SRC=n=>self.DADOS?.[n]||PLANE.dir+n+'?v=1.2.1';
 const base={},tex={},data={},st={};let M=null,dl=null,timer=0;
 const say=t=>$('msg').textContent=t;
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
