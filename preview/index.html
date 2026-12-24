@@ -350,7 +350,7 @@ $('saveT').onclick=()=>saveTtx(full(),'preview.ttx');$('saveTS').onclick=()=>sav
 function maps(m1,m2,m3,m4){const n=W*H,u=new Float32Array(n),v=new Float32Array(n),t=new Uint8Array(n),al=new Uint8Array(n),b=new Float32Array(n*3),a1=new Float32Array(n),a2=new Float32Array(n);
  for(let i=0;i<n;i++){const q=i*4;u[i]=((m1[q]<<5)+(m2[q]>>3))/4;v[i]=((m1[q+1]<<5)+(m2[q+1]>>3))/4;t[i]=Math.round(m1[q+2]/30);al[i]=m2[q+2];for(let c=0;c<3;c++)b[i*3+c]=m3[q+c]/255*1.45-.35;a1[i]=m4[q]/255*4-1;a2[i]=m4[q+1]/255*4-2}
  return{u,v,t,al,b,a1,a2}}
-$('b3d').onclick=async()=>{if(!M)return;try{const m=await import('./v3d.js?v=1.5');m.open3D({dir:PLANE.dir,canvas:k=>tex[K[k]],L})}catch{tell(L('fail'),6000)}};
+$('b3d').onclick=async()=>{if(!M)return;try{const m=await import('./v3d.js?v=1.5.1');m.open3D({dir:PLANE.dir,canvas:k=>tex[K[k]],L})}catch{tell(L('fail'),6000)}};
 const vb=[];VW.forEach((_,i)=>{const e=document.createElement('button');e.type='button';e.dataset.i='v'+(i+1);e.textContent=L('v'+(i+1));e.setAttribute('aria-pressed',i===0);e.disabled=true;
  e.onclick=async()=>{if(i===cur||!M)return;vb.forEach(x=>x.disabled=true);try{if(!MV[i]){say(L('load'));const [a,b,c,d]=await Promise.all(['m1','m2','m3','m4'].map(n=>pix(VW[i]+n)));MV[i]=maps(a,b,c,d)}
   cur=i;M=MV[i];draw();say(note);vb.forEach((x,j)=>x.setAttribute('aria-pressed',j===i))}catch{say(L('fail'))}finally{vb.forEach(x=>x.disabled=false)}};$('views').append(e);vb.push(e)});

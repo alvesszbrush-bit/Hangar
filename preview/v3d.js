@@ -21,7 +21,7 @@ async function loadModel(url) {
     const ao = new Uint8Array(raw, o, nv); o += nv; o = (o + 3) & ~3;
     const idx = new Uint16Array(raw.slice(o, o + ni * 2)); o += ni * 2; o = (o + 3) & ~3;
     const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3);
-    for (let i = 0; i < nv; i++) for (let c = 0; c < 3; c++) { pos[i * 3 + c] = lo[c] + q[i * 3 + c] / 65535 * sz[c]; nor[i * 3 + c] = nn[i * 4 + c] / 127; col[i * 3 + c] = Math.pow(ao[i] / 255, 2.2) }
+    for (let i = 0; i < nv; i++) for (let c = 0; c < 3; c++) { pos[i * 3 + c] = lo[c] + q[i * 3 + c] / 65535 * sz[c]; nor[i * 3 + c] = nn[i * 4 + c] / 127; col[i * 3 + c] = 0.3 + 0.7 * ao[i] / 255 }
     groups.push({ kind: b[0], slot: b[1], rgb: [b[2], b[3], b[4]], metal: b[5] / 255, rough: b[6] / 255, pos, nor, col, uv, idx });
   }
   return { lo, sz, groups };
@@ -33,7 +33,7 @@ export async function open3D(api) {
   ui.show();
   if (!ui.model) {
     ui.say(api.L('load3d'));
-    try { ui.model = await loadModel(api.dir + 'model.alv?v=1'); ui.make(); ui.say(api.L('hint3d')) } catch (e) { ui.say(api.L('fail')) }
+    try { ui.model = await loadModel(api.dir + 'model.alv?v=2'); ui.make(); ui.say(api.L('hint3d')) } catch (e) { ui.say(api.L('fail')) }
   } else ui.refresh();
 }
 
