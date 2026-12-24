@@ -58,7 +58,7 @@ h1 img{height:clamp(54px,13vw,78px);width:auto;filter:drop-shadow(0 4px 18px rgb
 .pills{display:flex;flex-wrap:wrap;gap:8px}.pill.ac{color:#fff;text-decoration:none;position:relative}.pill.ac::after{content:"";position:absolute;inset:-9px 0}.pill.ac[aria-current]{background:#fff;color:#10285a;border-color:#fff}.next{position:relative;color:#fff;text-decoration:none;background:none;border-style:dashed;border-color:rgba(255,255,255,.5)}.next::after{content:"";position:absolute;inset:-9px 0}.lead.last{margin-bottom:0}
 .hero>p{color:var(--soft);max-width:60ch}
 .stage{margin:10px -10px 0}
-canvas#view{display:block;width:100%;aspect-ratio:1870/999}
+canvas#view{display:block;width:100%;aspect-ratio:1900/1150}
 #msg{text-align:center;min-height:1.5em;font-weight:500;padding:0 8px}
 .views{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 2px}.views button{min-height:40px;padding:0 16px;font-size:15px;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2)}.views button[aria-pressed=true]{background:#fff;color:#0b2a5b;border-color:#fff}.views .d3{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.45);font-weight:700;padding:0 22px}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.acts button{flex:1 1 220px}.acts .main{flex-basis:100%}
@@ -69,7 +69,7 @@ canvas#view{display:block;width:100%;aspect-ratio:1870/999}
 <div class="pills"><a class="pill ac" id="ac-a339" href="?a=a339">A330-900neo</a><a class="pill ac" id="ac-e2" href="?a=e2">E195-E2</a><span class="pill">Aerofly FS</span><a class="pill next" href="#breve" data-i="soon">Mais aeronaves em breve</a></div>
 <h1><img src="logo.png" alt="Alv" width="354" height="160"><span>Preview</span></h1>
 <p data-i="sub">Envie os PNGs da pintura e salve o preview pronto para o jogo.</p>
-<div class="stage"><canvas id="view" width="1870" height="999" role="img" aria-label="Preview com a pintura enviada"></canvas><div id="msg" role="status" data-i="load">Carregando o avião…</div></div>
+<div class="stage"><canvas id="view" width="1900" height="1150" role="img" aria-label="Preview com a pintura enviada"></canvas><div id="msg" role="status" data-i="load">Carregando o avião…</div></div>
 <div class="views" id="views" role="group" aria-label="Ângulo"></div>
 <div class="views"><button type="button" id="b3d" class="d3" data-i="v3d" disabled>Ver em 3D</button></div>
 <div class="acts">
@@ -135,7 +135,7 @@ details .slots{margin-top:8px}
 {
 const AC=new URLSearchParams(location.search).get('a')==='e2'?'e2':'a339';
 const PLANE={a339:{name:'A330-900neo',dir:'dados339/'},e2:{name:'E195-E2',dir:'dadose2/'}}[AC];
-const $=i=>document.getElementById(i),W=1870,H=999,N=1024,K=AC==='e2'?['01','02','03','04','05','06','07','08']:['01','02','03','04','05','06'],FIXV=AC==='e2'?8:7;
+const $=i=>document.getElementById(i),W=1900,H=1150,N=1024,K=AC==='e2'?['01','02','03','04','05','06','07','08']:['01','02','03','04','05','06'],FIXV=AC==='e2'?8:7;
 const S=AC==='e2'?[
  {id:'s01',lab:'e01',t:'Frente',d:'ext01_fuselage_color',ks:['01'],box:'slots'},
  {id:'s02',lab:'e02',t:'Meio',d:'ext02_fuselage_color',ks:['02'],box:'slots'},
@@ -210,7 +210,7 @@ function words(root=document){for(const e of root.querySelectorAll('[data-i]')){
  document.documentElement.lang=lang==='pt'?'pt-BR':lang;document.getElementById('view').setAttribute('aria-label',L('alt'));document.getElementById('dc').setAttribute('aria-label',L('dca'));document.getElementById('lang').value=lang}
 for(const k in LG)document.getElementById('lang').add(new Option(LG[k].nome,k));
 document.getElementById('lang').onchange=e=>{lang=e.target.value;try{localStorage.setItem('alv-lang',lang)}catch{}words();if(M){note='';say('')}};
-const SRC=n=>self.DADOS?.[n]||PLANE.dir+n+'?v=1.7';
+const SRC=n=>self.DADOS?.[n]||PLANE.dir+n+'?v=1.8';
 const VW=['','fl/','ml/','rl/','fr/','mr/','rr/','bt/'];let cur=0;const MV=[];
 const base={},tex={},data={},st={};let M=null,dl=null,timer=0;
 const say=t=>$('msg').textContent=t;
@@ -332,7 +332,7 @@ function draw(MM=M,cvs=$('view')){const {u,v,t,al,b,a1,a2}=MM,x=cvs.getContext('
   const ix=fx|0,iy=fy|0,p=fx-ix,q=fy-iy,e=(iy*N+ix)*4,g=e+N*4,A=a1[i],B=a2[i];
   for(let c=0;c<3;c++){const y=((d[e+c]*(1-p)+d[e+4+c]*p)*(1-q)+(d[g+c]*(1-p)+d[g+4+c]*p)*q)/255;o[j+c]=(b[i*3+c]+A*y+B*y*y)*255}}
  x.putImageData(im,0,0)}
-function full(){const c=cv(2048,2048);let s=$('view');if(cur!==0){s=cv(W,H);draw(MV[0],s)}c.getContext('2d').drawImage(s,96,393);return c}
+function full(){const c=cv(2048,2048);let s=$('view');if(cur!==0){s=cv(W,H);draw(MV[0],s)}c.getContext('2d').drawImage(s,74,380);return c}
 function small(){let c=full();while(c.width>256){const n=cv(c.width/2,c.width/2),x=n.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,n.width,n.width);c=n}return c}
 // outside claude.ai: share sheet on the phone, plain download elsewhere
 const native={save:async({filename,data})=>{const f=new File([data],filename,{type:data.type||'image/png'});
@@ -353,7 +353,7 @@ function maps(m1,m2,m3,m4){const n=W*H,u=new Float32Array(n),v=new Float32Array(
 $('b3d').onclick=async()=>{if(!M)return;try{const m=await import('./v3d.js?v=1.5.1');m.open3D({dir:PLANE.dir,canvas:k=>tex[K[k]],L})}catch{tell(L('fail'),6000)}};
 const vb=[];VW.forEach((_,i)=>{const e=document.createElement('button');e.type='button';e.dataset.i='v'+(i+1);e.textContent=L('v'+(i+1));e.setAttribute('aria-pressed',i===0);e.disabled=true;
  e.onclick=async()=>{if(i===cur||!M)return;vb.forEach(x=>x.disabled=true);try{if(!MV[i]){say(L('load'));const [a,b,c,d]=await Promise.all(['m1','m2','m3','m4'].map(n=>pix(VW[i]+n)));MV[i]=maps(a,b,c,d)}
-  cur=i;M=MV[i];draw();say(note);vb.forEach((x,j)=>x.setAttribute('aria-pressed',j===i))}catch{say(L('fail'))}finally{vb.forEach(x=>x.disabled=false)}};$('views').append(e);vb.push(e)});
+  cur=i;M=MV[i];for(let j=1;j<MV.length;j++)if(j!==i)MV[j]=null;draw();say(note);vb.forEach((x,j)=>x.setAttribute('aria-pressed',j===i))}catch{say(L('fail'))}finally{vb.forEach(x=>x.disabled=false)}};$('views').append(e);vb.push(e)});
 async function pix(n){const r=await fetch(SRC(n+'.png'));if(!r.ok)throw Error(n);const f=await r.blob();let m;try{m=await createImageBitmap(f,{colorSpaceConversion:'none',premultiplyAlpha:'none'})}catch{m=await createImageBitmap(f)}const c=cv(W,H),x=ctxOf(c);x.drawImage(m,0,0);return x.getImageData(0,0,W,H).data}
 const jpg=n=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=SRC('t'+n+'.jpg')});
 // only on the original site: a copy elsewhere doesn't load the aircraft
