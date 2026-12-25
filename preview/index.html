@@ -57,6 +57,16 @@ h1{display:flex;align-items:flex-end;gap:12px;margin:14px 0 8px;font-size:clamp(
 h1 img{height:clamp(54px,13vw,78px);width:auto;filter:drop-shadow(0 4px 18px rgba(5,20,50,.35))}h1 span{padding-bottom:4px}
 .pills{display:flex;flex-wrap:wrap;gap:8px}.pill.ac{color:#fff;text-decoration:none;position:relative}.pill.ac::after{content:"";position:absolute;inset:-9px 0}.pill.ac[aria-current]{background:#fff;color:#10285a;border-color:#fff}.next{position:relative;color:#fff;text-decoration:none;background:none;border-style:dashed;border-color:rgba(255,255,255,.5)}.next::after{content:"";position:absolute;inset:-9px 0}.lead.last{margin-bottom:0}
 .hero>p{color:var(--soft);max-width:60ch}
+.dd{position:relative;display:inline-block}.dd>button.pill{font:inherit;font-weight:600;font-size:13px;min-height:0;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.ddm{position:absolute;z-index:30;top:calc(100% + 8px);left:0;display:flex;flex-direction:column;min-width:230px;padding:6px;border-radius:18px;background:rgba(16,40,90,.97)}
+.ddm[hidden]{display:none}.ddm a{color:#fff;text-decoration:none;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center;padding:0 14px;border-radius:12px}.ddm a[aria-current]{background:rgba(255,255,255,.16)}
+@media(hover:hover){.ddm a:hover{background:rgba(255,255,255,.12)}}
+#cab[hidden]{display:none}canvas#cabv{display:block;width:100%;aspect-ratio:16/9;border-radius:18px;background:rgba(4,14,36,.45)}
+.cg{margin-top:14px}.cg h3{font-size:16px;margin:0 0 8px;font-weight:700}.sw{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sw button.c{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.35)}.sw button.c[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+.sw button.t{min-height:40px;padding:0 14px;font-size:14px;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2)}.sw button.t[aria-pressed=true]{background:#fff;color:#0b2a5b;border-color:#fff}
+.cnote{color:var(--dim);font-size:13.5px;margin-top:12px}
+
 .stage{margin:10px -10px 0}
 canvas#view{display:block;width:100%;aspect-ratio:1900/1150}
 #msg{text-align:center;min-height:1.5em;font-weight:500;padding:0 8px}
@@ -66,9 +76,18 @@ canvas#view{display:block;width:100%;aspect-ratio:1900/1150}
 </style>
 <nav class="nav glass" aria-label="Seções"><a class="home" href="#topo"><img src="logo.png" alt="Alv" width="354" height="160"></a><a href="#partes" data-i="nav1">Partes</a><a href="#jogo" data-i="nav2">Pôr no jogo</a></nav>
 <header class="hero glass" id="topo">
-<div class="pills"><a class="pill ac" id="ac-a339" href="?a=a339">A330-900neo</a><a class="pill ac" id="ac-e2" href="?a=e2">E195-E2</a><span class="pill">Aerofly FS</span><a class="pill next" href="#breve" data-i="soon">Mais aeronaves em breve</a></div>
+<div class="pills"><a class="pill ac" id="ac-a339" href="?a=a339">A330-900neo</a><span class="dd"><button type="button" class="pill ac" id="ac-e2" aria-haspopup="true" aria-expanded="false">E195-E2 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><span class="ddm glass" id="e2m" hidden><a href="?a=e2" data-i="mext">Pintura externa</a><a href="?a=e2&amp;m=cab" data-i="mcab">Interior: bancos e luzes</a></span></span><span class="pill">Aerofly FS</span><a class="pill next" href="#breve" data-i="soon">Mais aeronaves em breve</a></div>
 <h1><img src="logo.png" alt="Alv" width="354" height="160"><span>Preview</span></h1>
 <p data-i="sub">Envie os PNGs da pintura e salve o preview pronto para o jogo.</p>
+<div id="cab" hidden>
+<canvas id="cabv" width="1600" height="900" role="img" aria-label="Interior do E195-E2"></canvas>
+<div class="views" id="cabvw" role="group"><button type="button" class="t" data-v="v1" aria-pressed="true" data-i="cv1">Corredor</button><button type="button" class="t" data-v="v2" aria-pressed="false" data-i="cv2">Bancos</button><button type="button" class="t" id="cabdn" aria-pressed="false" data-i="cnight">Noite</button></div>
+<div class="cg"><h3 data-i="cpre">Prontos</h3><div class="sw" id="cpre"></div></div>
+<div class="cg"><h3 data-i="cfab">Tecido dos bancos</h3><div class="sw" id="cfab"></div></div>
+<div class="cg"><h3 data-i="ched">Capa do encosto de cabeça</h3><div class="sw" id="ched"></div></div>
+<div class="cg"><h3 data-i="cled">LED do teto</h3><div class="sw" id="cled"></div></div>
+<p class="cnote" data-i="cnote">Só para testar as cores. O preview salvo continua sendo o da pintura externa.</p>
+</div>
 <div class="stage"><canvas id="view" width="1900" height="1150" role="img" aria-label="Preview com a pintura enviada"></canvas><div id="msg" role="status" data-i="load">Carregando o avião…</div></div>
 <div class="views" id="views" role="group" aria-label="Ângulo"></div>
 <div class="views"><button type="button" id="b3d" class="d3" data-i="v3d" disabled>Ver em 3D</button></div>
@@ -201,6 +220,7 @@ soonp:'Per ora: A330-900neo e E195-E2. Segui @alvesszfs su TikTok per sapere qua
 only:'Alv Preview funziona solo sul sito originale: alvesszbrush-bit.github.io/Hangar/preview/',load:'Caricamento dell’aereo…',fail:'Impossibile caricare l’aereo. Ricarica la pagina.',nosave:'In questa vista non si possono salvare file. Apri la pagina su claude.ai.',paint:'Verniciatura…',open:'Impossibile aprire questo file. Usa PNG, JPG o WebP.',oldkit:'Questa tavola è del vecchio kit. Usa quella del paint kit v2.',wide:'Questa immagine non ha il formato della tavola (5421 × 2048).',sq:'Questa texture deve essere quadrata (2048 × 2048 o 4096 × 4096).',
 read:(a,b)=>`Lettura immagine ${a} di ${b}…`,ok:x=>`Fatto: ${x}.`,plate:'Targhetta del cockpit (int07) riconosciuta. È dentro l’aereo, quindi non si vede nell’anteprima.',twice:'C’erano più immagini della stessa parte. È stata usata l’ultima.',miss:n=>n>1?`Indica cosa sono ${n} immagini, qui sotto.`:'Indica cos’è un’immagine, qui sotto.',err:n=>(n>1?`${n} immagini non si sono aperte`:'Un’immagine non si è aperta')+'. Caricale di nuovo in PNG o JPG.',
 which:'Immagine non identificata. Che parte è?',nottex:'Questa immagine non è una texture dell’A330-200. Le texture sono quadrate.',saved:n=>'Fatto: '+n,nosaved:'Il file non è stato salvato. Tocca di nuovo per riprovare.',dc:'Nome utente Discord copiato: matthsz1',dca:'Copia il nome utente Discord matthsz1'}};
+for(const[l,o]of Object.entries({"pt": {"mext": "Pintura externa", "mcab": "Interior: bancos e luzes", "cv1": "Corredor", "cv2": "Bancos", "cnight": "Noite", "cpre": "Prontos", "cfab": "Tecido dos bancos", "ched": "Capa do encosto de cabeça", "cled": "LED do teto", "cnote": "Só para testar as cores. O preview salvo continua sendo o da pintura externa.", "ccus": "Outra cor", "cabsub": "Escolha as cores dos bancos e do LED do teto e veja a cabine do E195-E2.", "p1": "Original", "p2": "Vermelho e dourado", "p3": "Azul-marinho", "p4": "Grafite e laranja", "p5": "Verde", "p6": "Bordô e creme"}, "en": {"mext": "Exterior livery", "mcab": "Interior: seats and lights", "cv1": "Aisle", "cv2": "Seats", "cnight": "Night", "cpre": "Presets", "cfab": "Seat fabric", "ched": "Headrest cover", "cled": "Ceiling LED", "cnote": "Just for testing colours. The saved preview is still the exterior livery.", "ccus": "Other colour", "cabsub": "Pick the seat and ceiling LED colours and see the E195-E2 cabin.", "p1": "Original", "p2": "Red and gold", "p3": "Navy", "p4": "Graphite and orange", "p5": "Green", "p6": "Burgundy and cream"}, "es": {"mext": "Pintura exterior", "mcab": "Interior: asientos y luces", "cv1": "Pasillo", "cv2": "Asientos", "cnight": "Noche", "cpre": "Listos", "cfab": "Tela de los asientos", "ched": "Funda del reposacabezas", "cled": "LED del techo", "cnote": "Solo para probar colores. La vista previa guardada sigue siendo la pintura exterior.", "ccus": "Otro color", "cabsub": "Elige los colores de los asientos y del LED del techo y mira la cabina del E195-E2.", "p1": "Original", "p2": "Rojo y dorado", "p3": "Azul marino", "p4": "Grafito y naranja", "p5": "Verde", "p6": "Burdeos y crema"}, "fr": {"mext": "Livrée extérieure", "mcab": "Intérieur : sièges et lumières", "cv1": "Allée", "cv2": "Sièges", "cnight": "Nuit", "cpre": "Prêts", "cfab": "Tissu des sièges", "ched": "Housse d’appui-tête", "cled": "LED du plafond", "cnote": "Seulement pour tester les couleurs. L’aperçu enregistré reste celui de la livrée extérieure.", "ccus": "Autre couleur", "cabsub": "Choisissez les couleurs des sièges et des LED du plafond et voyez la cabine de l’E195-E2.", "p1": "Origine", "p2": "Rouge et or", "p3": "Bleu marine", "p4": "Graphite et orange", "p5": "Vert", "p6": "Bordeaux et crème"}, "de": {"mext": "Außenlackierung", "mcab": "Innenraum: Sitze und Licht", "cv1": "Gang", "cv2": "Sitze", "cnight": "Nacht", "cpre": "Vorlagen", "cfab": "Sitzbezug", "ched": "Kopfstützenbezug", "cled": "Decken-LED", "cnote": "Nur zum Testen der Farben. Die gespeicherte Vorschau bleibt die Außenlackierung.", "ccus": "Andere Farbe", "cabsub": "Wähle die Farben der Sitze und der Decken-LED und sieh dir die Kabine der E195-E2 an.", "p1": "Original", "p2": "Rot und Gold", "p3": "Marineblau", "p4": "Graphit und Orange", "p5": "Grün", "p6": "Bordeaux und Creme"}, "it": {"mext": "Livrea esterna", "mcab": "Interni: sedili e luci", "cv1": "Corridoio", "cv2": "Sedili", "cnight": "Notte", "cpre": "Pronti", "cfab": "Tessuto dei sedili", "ched": "Copri poggiatesta", "cled": "LED del soffitto", "cnote": "Solo per provare i colori. L’anteprima salvata resta quella della livrea esterna.", "ccus": "Altro colore", "cabsub": "Scegli i colori dei sedili e dei LED del soffitto e guarda la cabina dell’E195-E2.", "p1": "Originale", "p2": "Rosso e oro", "p3": "Blu navy", "p4": "Grafite e arancione", "p5": "Verde", "p6": "Bordeaux e crema"}}))Object.assign(LG[l],o);
 // saved choice first, then the device's own list of languages, then English
 let lang=(()=>{let s;try{s=localStorage.getItem('alv-lang')}catch{}
  if(LG[s])return s;for(const l of navigator.languages?.length?navigator.languages:[navigator.language||'']){const c=l.slice(0,2).toLowerCase();if(LG[c])return c}return'en'})();
@@ -369,6 +389,35 @@ const HOME=location.hostname==='alvesszbrush-bit.github.io'&&location.pathname.s
 const hideSplash=()=>{const s=$('splash');if(s&&!s.classList.contains('out')){s.classList.add('out');setTimeout(()=>s.remove(),700)}};
 setTimeout(hideSplash,1500);
 $('dc').onclick=async()=>{try{await navigator.clipboard.writeText('matthsz1');tell(L('dc'),4000)}catch{tell('Discord: matthsz1',6000)}};
+
+// E195-E2 menu and cabin colours
+{const b=$('ac-e2'),m=$('e2m');const sh=o=>{m.hidden=!o;b.setAttribute('aria-expanded',o)};
+ b.onclick=e=>{e.stopPropagation();sh(m.hidden)};document.addEventListener('click',e=>{if(!m.contains(e.target))sh(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')sh(false)});
+ const CAB=AC==='e2'&&new URLSearchParams(location.search).get('m')==='cab';m.querySelectorAll('a')[CAB?1:0].toggleAttribute('aria-current',AC==='e2');
+ if(CAB){for(const e of document.querySelectorAll('.stage,.views:not(#cabvw),.acts,#partes,#askbox,#jogo'))e.hidden=true;$('cab').hidden=false;
+  const sub=document.querySelector('.hero>p[data-i="sub"]');sub.dataset.i='cabsub';sub.textContent=L('cabsub');document.title='Alv Preview E195-E2 interior';
+  const G0=0.62,hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),cv0=$('cabv'),cx=cv0.getContext('2d',{willReadFrequently:true});
+  const FAB=['#484a50','#962228','#19305f','#3a3b40','#24553a','#5e1a24','#8a7f70','#1d1e22'],HED=['#1268be','#e6b43c','#dcdcdc','#ff7a1a','#c9d6c0','#efe6d2','#2b2c30'],LED=['#9670ff','#38ff5a','#ff78c8','#ffb347','#5ac8ff','#ffffff','#ff3b3b'];
+  const PRE=[['p1','#484a50','#1268be','#9670ff'],['p2','#962228','#e6b43c','#ffb347'],['p3','#19305f','#dcdcdc','#5ac8ff'],['p4','#3a3b40','#ff7a1a','#ffb347'],['p5','#24553a','#c9d6c0','#38ff5a'],['p6','#5e1a24','#efe6d2','#ff78c8']];
+  const C={v:'v1',night:false,fab:FAB[0],hed:HED[0],led:LED[0]},img={};let job=0;
+  const get=n=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const c=cv(1600,900),x=ctxOf(c);x.drawImage(i,0,0);ok(x.getImageData(0,0,1600,900).data)};i.onerror=no;i.src='cabine/'+n+'?v=1'});
+  async function draw(){const my=++job,k=C.v;try{img[k]=img[k]||{};for(const n of['d.jpg','n.jpg','m.png'])img[k][n]=img[k][n]||await get(k+'/'+n)}catch{say(L('fail'));return}
+   if(my!==job)return;const I=img[k],d=C.night?I['n.jpg']:I['d.jpg'],m=I['m.png'],f=hex(C.fab).map(v=>v/255/G0),h=hex(C.hed).map(v=>v/255/G0),l=hex(C.led).map(v=>v*1.2*(C.night?.85:.45)/255);
+   const o=cx.createImageData(1600,900),O=o.data;
+   for(let i=0;i<O.length;i+=4){const mf=m[i]/255,mh=m[i+2]/255,ml=m[i+1]/255,r=1-mf-mh;
+    O[i]=d[i]*(r+mf*f[0]+mh*h[0])+ml*l[0]*255;O[i+1]=d[i+1]*(r+mf*f[1]+mh*h[1])+ml*l[1]*255;O[i+2]=d[i+2]*(r+mf*f[2]+mh*h[2])+ml*l[2]*255;O[i+3]=255}
+   cx.putImageData(o,0,0)}
+  function row(id,list,key){const e=$(id);e.textContent='';
+   for(const c of list){const x=document.createElement('button');x.type='button';x.className='c';x.style.background=c;x.title=c;x.setAttribute('aria-label',c);x.setAttribute('aria-pressed',C[key]===c);x.onclick=()=>{C[key]=c;sync();draw()};e.append(x)}
+   const lb=document.createElement('label');lb.innerHTML='<input type="color"> <span data-i="ccus"></span>';lb.querySelector('span').textContent=L('ccus');const ip=lb.querySelector('input');ip.value=C[key];ip.oninput=()=>{C[key]=ip.value;sync();draw()};e.append(lb)}
+  function sync(){for(const[id,key]of[['cfab','fab'],['ched','hed'],['cled','led']])for(const x of $(id).querySelectorAll('button.c'))x.setAttribute('aria-pressed',x.title===C[key]);
+   for(const x of $('cpre').children)x.setAttribute('aria-pressed',x.dataset.f===C.fab&&x.dataset.h===C.hed&&x.dataset.l===C.led)}
+  row('cfab',FAB,'fab');row('ched',HED,'hed');row('cled',LED,'led');
+  for(const[k,f,h,l]of PRE){const x=document.createElement('button');x.type='button';x.className='t';x.dataset.i=k;x.textContent=L(k);Object.assign(x.dataset,{f,h,l});x.onclick=()=>{Object.assign(C,{fab:f,hed:h,led:l});for(const[id,key]of[['cfab','fab'],['ched','hed'],['cled','led']])$(id).querySelector('input').value=C[key];sync();draw()};$('cpre').append(x)}
+  for(const x of $('cabvw').querySelectorAll('[data-v]'))x.onclick=()=>{C.v=x.dataset.v;for(const y of $('cabvw').querySelectorAll('[data-v]'))y.setAttribute('aria-pressed',y===x);draw()};
+  $('cabdn').onclick=()=>{C.night=!C.night;$('cabdn').setAttribute('aria-pressed',C.night);draw()};
+  sync();draw();
+ }}
 window.__t={bySig,guess,put,S,full,small,st};
 }
 </script>
